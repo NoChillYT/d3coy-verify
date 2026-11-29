@@ -1,2 +1,0 @@
-import {json,getSession} from "./_utils.js";
-export async function onRequestGet({request,env}){const s=await getSession(request,env);if(!s)return json({authenticated:false},401);const user=await env.DB.prepare("SELECT discord_id,username,global_name,avatar,verified,bloxd_username,created_at FROM users WHERE discord_id=?").bind(s.discordId).first();return user?json({authenticated:true,user}):json({authenticated:false},401)}
