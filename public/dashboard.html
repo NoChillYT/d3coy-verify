@@ -1,0 +1,11 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>D3COY Dashboard</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="shell"><nav><a class="brand" href="/"><span class="mark">D</span><span>D3COY <b>VERIFY</b></span></a><a class="navlink" href="/members.html">Directory</a></nav>
+<section class="hero"><div class="eyebrow">MEMBER DASHBOARD</div><h1>Welcome to<br><span>D3COY.</span></h1><p id="status">Loading your account…</p><div class="actions"><a class="button secondary" href="/api/auth/logout">Sign out</a></div></section></main>
+<script>
+fetch('/api/me').then(async r => ({ok:r.ok, data:await r.json()})).then(({ok,d}) => {
+  document.getElementById('status').textContent = ok && d.authenticated
+    ? 'Signed in as ' + (d.user.global_name || d.user.username) + '. Discord sign-in is complete; Bloxd identity verification is not yet enabled.'
+    : 'You are not signed in. Return home to continue with Discord.';
+}).catch(() => document.getElementById('status').textContent='Could not load account.');
+</script></body></html>
