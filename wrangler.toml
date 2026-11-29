@@ -1,0 +1,8 @@
+name = "d3coy-verify"
+compatibility_date = "2026-11-29"
+pages_build_output_dir = "public"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "d3coy-hub-db"
+database_id = "fa719938-f967-45ed-b459-f3866d87a079"
