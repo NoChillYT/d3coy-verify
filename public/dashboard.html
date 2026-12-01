@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>D3COY Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="shell">
+    <nav>
+      <a class="brand" href="/"><span class="mark">D</span><span>D3COY <b>VERIFY</b></span></a>
+      <a class="navlink" href="/members.html">Directory</a>
+    </nav>
+    <section class="hero">
+      <div class="eyebrow">MEMBER DASHBOARD</div>
+      <h1>Welcome to<br><span>D3COY.</span></h1>
+      <p id="status" role="status" aria-live="polite">Loading your account…</p>
+      <div class="actions">
+        <a class="button secondary" href="/api/auth/logout">Sign out</a>
+        <a class="button secondary" href="/">Home</a>
+      </div>
+    </section>
+  </main>
+  <script>
+    async function loadAccount() {
+      const status = document.getElementById("status");
+      try {
+        const response = await fetch("/api/me", {
+          method: "GET",
+          credentials: "same-origin",
+          cache: "no-store",
+          headers: { "Accept": "application/json" }
+        });
+
+        const data = await response.json();
+
+        if (response.status === 401 || !data.authenticated) {
+          status.textContent = "You are not signed in. Return home and continue with Discord.";
+          return;
+        }
+
+        if (!response.ok) {
+          throw new Error(data.error || "Account request failed.");
+        }
+
+        const displayName = data.user.global_name || data.user.username;
+        status.textContent = "Signed in as " + displayName +
+          ". Discord sign-in is complete; Bloxd identity verification is not yet enabled.";
+      } catch (error) {
+        console.error("Dashboard account loading failed:", error);
+        status.textContent = "We couldn't retrieve your account right now. Refresh the page or sign in again.";
+      }
+    }
+
+    loadAccount();
+  </script>
+</body>
+</html>

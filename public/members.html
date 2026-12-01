@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>D3COY Members</title><link rel="stylesheet" href="/style.css"></head>
+<body>
+<main class="shell">
+  <nav><a class="brand" href="/"><span class="mark">D</span><span>D3COY <b>VERIFY</b></span></a><a class="navlink" href="/">Home</a></nav>
+  <main class="content">
+    <div class="eyebrow">COMMUNITY DIRECTORY</div>
+    <h1>Verified <span>members.</span></h1>
+    <p class="muted">Only accounts confirmed by the trusted verification flow are listed here.</p>
+    <div id="members" class="member-list">Loading members…</div>
+  </main>
+</main>
+<script>
+fetch("/api/members", { cache: "no-store" }).then(response => {
+  if (!response.ok) throw new Error("Member request failed");
+  return response.json();
+}).then(data => {
+  const root = document.getElementById("members");
+  root.replaceChildren();
+  if (!data.members?.length) { root.textContent = "No verified members yet."; return; }
+  for (const member of data.members) {
+    const row = document.createElement("div"); row.className = "member";
+    const avatar = document.createElement("div"); avatar.className = "avatar";
+    avatar.textContent = (member.global_name || member.username || "?").slice(0, 1).toUpperCase();
+    const info = document.createElement("div");
+    const name = document.createElement("strong"); name.textContent = member.global_name || member.username;
+    const game = document.createElement("small");
+    game.textContent = member.bloxd_username ? "Bloxd: " + member.bloxd_username : "Bloxd name not listed";
+    info.append(name, game); row.append(avatar, info); root.append(row);
+  }
+}).catch(error => {
+  console.error(error);
+  document.getElementById("members").textContent = "Could not load the member list.";
+});
+</script>
+</body>
+</html>
