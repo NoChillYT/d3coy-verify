@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>D3COY Admin Portal</title><link rel="stylesheet" href="/style.css"></head>
+<body><main class="shell">
+<nav><a class="brand" href="/"><span class="mark">D</span><span>D3COY <b>ADMIN</b></span></a><a class="navlink" href="/dashboard.html">Member dashboard</a></nav>
+<section class="hero admin-hero">
+<div class="eyebrow">RESTRICTED ADMINISTRATION</div><h1>Verification<br><span>control.</span></h1>
+<p id="auth">Checking administrator permissions…</p>
+<div class="panel">
+<h3>Pending verification requests</h3><p class="muted">Compare the code, Bloxd username, and permanent player ID against the in-game world log before approving.</p>
+<button class="button secondary" id="refresh">Refresh pending</button><div id="pending" class="member-list">Loading…</div>
+</div>
+<div class="panel">
+<h3>Approve a verification code</h3>
+<form id="approve">
+<label>One-time code<input name="code" required maxlength="8" placeholder="ABCD2345"></label>
+<label>Bloxd username<input name="bloxd_username" required maxlength="32" placeholder="PlayerName"></label>
+<label>Permanent Bloxd player ID<input name="bloxd_player_id" required maxlength="128" placeholder="ID copied from world log"></label>
+<button class="button primary">Approve and link account</button>
+</form>
+</div>
+<div class="panel">
+<h3>Manual admin verification</h3><p class="muted">For a documented admin override. The Discord user must have signed in to the website at least once. Confirm identity in-game before using this.</p>
+<form id="manual">
+<label>Discord user ID<input name="discord_id" required inputmode="numeric" placeholder="Discord snowflake"></label>
+<label>Bloxd username<input name="bloxd_username" required maxlength="32"></label>
+<label>Permanent Bloxd player ID<input name="bloxd_player_id" required maxlength="128"></label>
+<button class="button secondary">Manually verify member</button>
+</form>
+</div>
+<div class="panel">
+<h3>Look up / remove verification</h3>
+<form id="lookup">
+<label>Discord user ID<input name="discord_id" required inputmode="numeric"></label>
+<button class="button secondary">View account</button>
+</form>
+<pre id="lookup-result" class="result" hidden></pre>
+<form id="remove">
+<label>Discord user ID to unverify<input name="discord_id" required inputmode="numeric"></label>
+<button class="button danger">Remove verification</button>
+</form>
+</div>
+<p id="notice" class="notice" hidden role="status"></p>
+</section></main>
+<script>
+const auth=document.getElementById("auth"), notice=document.getElementById("notice"), pending=document.getElementById("pending");
+let allowed=false;
+function message(text){notice.hidden=false;notice.textContent=text;}
+async function api(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{"content-type":"application/json",...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");return d;}
+function formData(form){return Object.fromEntries(new FormData(form).entries());}
+async function loadPending(){
+ if(!allowed)return;
+ try{const d=await api("/api/admin/pending",{headers:{}});pending.replaceChildren();
+  if(!d.pending.length){pending.textContent="No active pending requests.";return;}
+  for(const item of d.pending){
+   const card=document.createElement("div");card.className="member";
+   const info=document.createElement("div");
+   const title=document.createElement("strong");title.textContent=item.code+" — "+(item.global_name||item.discord_username||"Discord member");
+   const detail=document.createElement("small");detail.textContent="Discord ID: "+item.discord_id+" · Expires: "+new Date(item.expires_at*1000).toLocaleString();
+   info.append(title,detail);card.append(info);pending.append(card);
+  }
+ }catch(e){pending.textContent=e.message;}
+}
+(async()=>{
+ try{const d=await api("/api/me",{headers:{}});if(!d.isAdmin){auth.textContent="Access denied. This Discord account is not on the administrator allow-list.";document.querySelectorAll(".admin-hero .panel").forEach(x=>x.hidden=true);return;}
+  allowed=true;auth.textContent="Administrator access confirmed for "+(d.user.global_name||d.user.username)+".";await loadPending();
+ }catch(e){auth.textContent=e.message+". Sign in with an authorized Discord account.";document.querySelectorAll(".admin-hero .panel").forEach(x=>x.hidden=true);}
+})();
+document.getElementById("refresh").addEventListener("click",loadPending);
+document.getElementById("approve").addEventListener("submit",async e=>{e.preventDefault();try{const d=await api("/api/admin/verify",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message(d.message);e.currentTarget.reset();await loadPending();}catch(x){message(x.message);}});
+document.getElementById("manual").addEventListener("submit",async e=>{e.preventDefault();try{const d=await api("/api/admin/manual-add",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message(d.message);e.currentTarget.reset();}catch(x){message(x.message);}});
+document.getElementById("lookup").addEventListener("submit",async e=>{e.preventDefault();try{const id=formData(e.currentTarget).discord_id;const d=await api("/api/admin/view?discord_id="+encodeURIComponent(id),{headers:{}});const out=document.getElementById("lookup-result");out.hidden=false;out.textContent=JSON.stringify(d.user,null,2);}catch(x){message(x.message);}});
+document.getElementById("remove").addEventListener("submit",async e=>{e.preventDefault();if(!confirm("Remove verification for this Discord account?"))return;try{const d=await api("/api/admin/remove",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message(d.message);e.currentTarget.reset();}catch(x){message(x.message);}});
+</script></body></html>

@@ -1,0 +1,14 @@
+name = "d3coy-verify"
+main = "src/index.js"
+compatibility_date = "2026-11-29"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "d3coy-verify-db"
+database_id = "51b34e6b-dfe4-47c1-b3a0-29c4901a8c6d"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
