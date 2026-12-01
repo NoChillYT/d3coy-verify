@@ -1,73 +1,788 @@
-<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>D3COY Admin Portal</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="shell">
-<nav><a class="brand" href="/"><span class="mark">D</span><span>D3COY <b>ADMIN</b></span></a><a class="navlink" href="/dashboard.html">Member dashboard</a></nav>
-<section class="hero admin-hero">
-<div class="eyebrow">RESTRICTED ADMINISTRATION</div><h1>Verification<br><span>control.</span></h1>
-<p id="auth">Checking administrator permissions…</p>
-<div class="panel">
-<h3>Pending verification requests</h3><p class="muted">Compare the code, Bloxd username, and permanent player ID against the in-game world log before approving.</p>
-<button class="button secondary" id="refresh">Refresh pending</button><div id="pending" class="member-list">Loading…</div>
-</div>
-<div class="panel">
-<h3>Approve a verification code</h3>
-<form id="approve">
-<label>One-time code<input name="code" required maxlength="8" placeholder="ABCD2345"></label>
-<label>Bloxd username<input name="bloxd_username" required maxlength="32" placeholder="PlayerName"></label>
-<label>Permanent Bloxd player ID<input name="bloxd_player_id" required maxlength="128" placeholder="ID copied from world log"></label>
-<button class="button primary">Approve and link account</button>
-</form>
-</div>
-<div class="panel">
-<h3>Manual admin verification</h3><p class="muted">For a documented admin override. The Discord user must have signed in to the website at least once. Confirm identity in-game before using this.</p>
-<form id="manual">
-<label>Discord user ID<input name="discord_id" required inputmode="numeric" placeholder="Discord snowflake"></label>
-<label>Bloxd username<input name="bloxd_username" required maxlength="32"></label>
-<label>Permanent Bloxd player ID<input name="bloxd_player_id" required maxlength="128"></label>
-<button class="button secondary">Manually verify member</button>
-</form>
-</div>
-<div class="panel">
-<h3>Look up / remove verification</h3>
-<form id="lookup">
-<label>Discord user ID<input name="discord_id" required inputmode="numeric"></label>
-<button class="button secondary">View account</button>
-</form>
-<pre id="lookup-result" class="result" hidden></pre>
-<form id="remove">
-<label>Discord user ID to unverify<input name="discord_id" required inputmode="numeric"></label>
-<button class="button danger">Remove verification</button>
-</form>
-</div>
-<p id="notice" class="notice" hidden role="status"></p>
-</section></main>
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>D3COY Admin Portal</title>
+  <link rel="stylesheet" href="/style.css">
+
+  <style>
+    .admin-hero .panel {
+      margin: 1.25rem 0;
+    }
+
+    .admin-hero .panel[hidden] {
+      display: none !important;
+    }
+
+    .pending-card {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(220px, .9fr);
+      gap: 1rem;
+      padding: 1rem;
+      margin: .75rem 0;
+      border: 1px solid var(--border, #303747);
+      border-radius: 14px;
+      background: rgba(255,255,255,.025);
+    }
+
+    .pending-meta {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .pending-meta small {
+      display: block;
+      margin-top: .35rem;
+      line-height: 1.6;
+    }
+
+    .pending-fields {
+      display: grid;
+      gap: .55rem;
+    }
+
+    .pending-fields label {
+      display: grid;
+      gap: .25rem;
+    }
+
+    .pending-fields input {
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+    }
+
+    .pending-actions {
+      display: flex;
+      gap: .5rem;
+      flex-wrap: wrap;
+    }
+
+    .empty-state {
+      padding: 1rem;
+      opacity: .8;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    @media(max-width:650px) {
+      .pending-card {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+<main class="shell">
+
+  <nav>
+    <a class="brand" href="/">
+      <span class="mark">D</span>
+      <span>D3COY <b>ADMIN</b></span>
+    </a>
+    <a class="navlink" href="/dashboard.html">
+      Member dashboard
+    </a>
+  </nav>
+
+  <section class="hero admin-hero">
+
+    <div class="eyebrow">RESTRICTED ADMINISTRATION</div>
+
+    <h1>
+      Verification<br>
+      <span>control.</span>
+    </h1>
+
+    <p id="auth">Checking administrator permissions…</p>
+
+    <!-- PENDING REQUESTS -->
+
+    <section class="panel" id="pending-panel">
+
+      <h3>Pending verification requests</h3>
+
+      <p class="muted">
+        Review the Discord member and verification code.
+        Compare their Bloxd username and permanent player ID
+        with your verification-world log before authorising.
+      </p>
+
+      <div class="pending-actions">
+        <button
+          class="button secondary"
+          id="refresh"
+          type="button">
+          Refresh pending
+        </button>
+      </div>
+
+      <p id="pending-status" class="muted"></p>
+
+      <div
+        id="pending"
+        class="member-list"
+        aria-live="polite">
+        Loading pending requests…
+      </div>
+
+    </section>
+
+    <!-- APPROVE CODE -->
+
+    <section class="panel" id="approve-panel">
+
+      <h3>Approve a verification code manually</h3>
+
+      <p class="muted">
+        Enter the code and the Bloxd details confirmed
+        in your verification-world log.
+      </p>
+
+      <form id="approve">
+
+        <label>
+          One-time code
+          <input
+            name="code"
+            required
+            maxlength="8"
+            minlength="8"
+            autocomplete="off"
+            placeholder="ABCD2345">
+        </label>
+
+        <label>
+          Bloxd username
+          <input
+            name="bloxd_username"
+            required
+            maxlength="32"
+            placeholder="PlayerName">
+        </label>
+
+        <label>
+          Permanent Bloxd player ID
+          <input
+            name="bloxd_player_id"
+            required
+            maxlength="128"
+            placeholder="ID copied from world log">
+        </label>
+
+        <button class="button primary" type="submit">
+          Approve and link account
+        </button>
+
+      </form>
+    </section>
+
+    <!-- MANUAL VERIFICATION -->
+
+    <section class="panel" id="manual-panel">
+
+      <h3>Manual admin verification</h3>
+
+      <p class="muted">
+        The Discord user must have signed into the
+        website at least once. Confirm their identity
+        in-game before using this option.
+      </p>
+
+      <form id="manual">
+
+        <label>
+          Discord user ID
+          <input
+            name="discord_id"
+            required
+            inputmode="numeric"
+            pattern="[0-9]{17,20}"
+            placeholder="Discord snowflake">
+        </label>
+
+        <label>
+          Bloxd username
+          <input
+            name="bloxd_username"
+            required
+            maxlength="32">
+        </label>
+
+        <label>
+          Permanent Bloxd player ID
+          <input
+            name="bloxd_player_id"
+            required
+            maxlength="128">
+        </label>
+
+        <button class="button secondary" type="submit">
+          Manually verify member
+        </button>
+
+      </form>
+    </section>
+
+    <!-- LOOKUP AND REMOVE -->
+
+    <section class="panel" id="lookup-panel">
+
+      <h3>Look up / remove verification</h3>
+
+      <form id="lookup">
+
+        <label>
+          Discord user ID
+          <input
+            name="discord_id"
+            required
+            inputmode="numeric"
+            pattern="[0-9]{17,20}">
+        </label>
+
+        <button class="button secondary" type="submit">
+          View account
+        </button>
+
+      </form>
+
+      <pre
+        id="lookup-result"
+        class="result"
+        hidden></pre>
+
+      <form id="remove">
+
+        <label>
+          Discord user ID to unverify
+          <input
+            name="discord_id"
+            required
+            inputmode="numeric"
+            pattern="[0-9]{17,20}">
+        </label>
+
+        <button class="button danger" type="submit">
+          Remove verification
+        </button>
+
+      </form>
+
+    </section>
+
+    <p
+      id="notice"
+      class="notice"
+      hidden
+      role="status"
+      aria-live="polite">
+    </p>
+
+  </section>
+</main>
+
 <script>
-const auth=document.getElementById("auth"), notice=document.getElementById("notice"), pending=document.getElementById("pending");
-let allowed=false;
-function message(text){notice.hidden=false;notice.textContent=text;}
-async function api(url,options={}){const r=await fetch(url,{credentials:"same-origin",cache:"no-store",...options,headers:{"content-type":"application/json",...(options.headers||{})}});const d=await r.json();if(!r.ok)throw new Error(d.error||"Request failed");return d;}
-function formData(form){return Object.fromEntries(new FormData(form).entries());}
-async function loadPending(){
- if(!allowed)return;
- try{const d=await api("/api/admin/pending",{headers:{}});pending.replaceChildren();
-  if(!d.pending.length){pending.textContent="No active pending requests.";return;}
-  for(const item of d.pending){
-   const card=document.createElement("div");card.className="member";
-   const info=document.createElement("div");
-   const title=document.createElement("strong");title.textContent=item.code+" — "+(item.global_name||item.discord_username||"Discord member");
-   const detail=document.createElement("small");detail.textContent="Discord ID: "+item.discord_id+" · Expires: "+new Date(item.expires_at*1000).toLocaleString();
-   info.append(title,detail);card.append(info);pending.append(card);
-  }
- }catch(e){pending.textContent=e.message;}
+"use strict";
+
+const authEl = document.getElementById("auth");
+const noticeEl = document.getElementById("notice");
+const pendingEl = document.getElementById("pending");
+const pendingStatusEl = document.getElementById("pending-status");
+
+const panels = [
+  "pending-panel",
+  "approve-panel",
+  "manual-panel",
+  "lookup-panel"
+].map(id => document.getElementById(id));
+
+let isAdmin = false;
+let refreshInProgress = false;
+
+
+// NOTIFICATIONS
+
+function showNotice(message) {
+  noticeEl.hidden = false;
+  noticeEl.textContent = message;
 }
-(async()=>{
- try{const d=await api("/api/me",{headers:{}});if(!d.isAdmin){auth.textContent="Access denied. This Discord account is not on the administrator allow-list.";document.querySelectorAll(".admin-hero .panel").forEach(x=>x.hidden=true);return;}
-  allowed=true;auth.textContent="Administrator access confirmed for "+(d.user.global_name||d.user.username)+".";await loadPending();
- }catch(e){auth.textContent=e.message+". Sign in with an authorized Discord account.";document.querySelectorAll(".admin-hero .panel").forEach(x=>x.hidden=true);}
-})();
-document.getElementById("refresh").addEventListener("click",loadPending);
-document.getElementById("approve").addEventListener("submit",async e=>{e.preventDefault();try{const d=await api("/api/admin/verify",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message(d.message);e.currentTarget.reset();await loadPending();}catch(x){message(x.message);}});
-document.getElementById("manual").addEventListener("submit",async e=>{e.preventDefault();try{const d=await api("/api/admin/manual-add",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message(d.message);e.currentTarget.reset();}catch(x){message(x.message);}});
-document.getElementById("lookup").addEventListener("submit",async e=>{e.preventDefault();try{const id=formData(e.currentTarget).discord_id;const d=await api("/api/admin/view?discord_id="+encodeURIComponent(id),{headers:{}});const out=document.getElementById("lookup-result");out.hidden=false;out.textContent=JSON.stringify(d.user,null,2);}catch(x){message(x.message);}});
-document.getElementById("remove").addEventListener("submit",async e=>{e.preventDefault();if(!confirm("Remove verification for this Discord account?"))return;try{const d=await api("/api/admin/remove",{method:"POST",body:JSON.stringify(formData(e.currentTarget))});message(d.message);e.currentTarget.reset();}catch(x){message(x.message);}});
-</script></body></html>
+
+function clearNotice() {
+  noticeEl.hidden = true;
+  noticeEl.textContent = "";
+}
+
+
+// FORM DATA
+
+function formValues(form) {
+  return Object.fromEntries(
+    new FormData(form).entries()
+  );
+}
+
+
+// API REQUESTS
+
+async function api(url, options = {}) {
+
+  const headers = new Headers(options.headers || {});
+
+  if (options.body && !headers.has("content-type")) {
+    headers.set("content-type", "application/json");
+  }
+
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...options,
+    headers
+  });
+
+  const contentType =
+    response.headers.get("content-type") || "";
+
+  const data = contentType.includes("application/json")
+    ? await response.json()
+    : { error: await response.text() };
+
+  if (!response.ok) {
+    throw new Error(
+      data.error || `Request failed (${response.status})`
+    );
+  }
+
+  return data;
+}
+
+
+// SAFE TEXT ELEMENTS
+
+function makeText(tag, text, className) {
+
+  const node = document.createElement(tag);
+
+  node.textContent = text;
+
+  if (className) {
+    node.className = className;
+  }
+
+  return node;
+}
+
+
+// LOAD PENDING VERIFICATIONS
+
+async function loadPending() {
+
+  if (!isAdmin || refreshInProgress) return;
+
+  refreshInProgress = true;
+
+  pendingStatusEl.textContent = "Refreshing…";
+
+  const refreshButton =
+    document.getElementById("refresh");
+
+  refreshButton.disabled = true;
+
+  try {
+
+    const data = await api("/api/admin/pending");
+
+    const requests = Array.isArray(data.pending)
+      ? data.pending
+      : [];
+
+    pendingEl.replaceChildren();
+
+    if (requests.length === 0) {
+
+      pendingEl.append(
+        makeText(
+          "p",
+          "There are no active pending verification requests.",
+          "empty-state"
+        )
+      );
+
+      pendingStatusEl.textContent =
+        "0 pending requests";
+
+      return;
+    }
+
+    pendingStatusEl.textContent =
+      `${requests.length} pending request${requests.length === 1 ? "" : "s"}`;
+
+    for (const item of requests) {
+
+      const card = document.createElement("article");
+
+      card.className = "pending-card";
+
+      const meta = document.createElement("div");
+
+      meta.className = "pending-meta";
+
+      meta.append(
+        makeText(
+          "strong",
+          `${item.global_name || item.discord_username || "Discord member"} — ${item.code || "No code"}`
+        ),
+        makeText(
+          "small",
+          `Discord username: ${item.discord_username || "Unknown"}`
+        ),
+        makeText(
+          "small",
+          `Discord ID: ${item.discord_id || "Unknown"}`
+        ),
+        makeText(
+          "small",
+          `Created: ${item.created_at ? new Date(item.created_at).toLocaleString() : "Unknown"}`
+        ),
+        makeText(
+          "small",
+          `Expires: ${item.expires_at ? new Date(Number(item.expires_at) * 1000).toLocaleString() : "Unknown"}`
+        )
+      );
+
+
+      // INDIVIDUAL AUTHORISATION FORM
+
+      const form = document.createElement("form");
+
+      form.className = "pending-fields";
+
+      const code = document.createElement("input");
+
+      code.name = "code";
+      code.value = item.code || "";
+      code.readOnly = true;
+      code.required = true;
+
+      const username = document.createElement("input");
+
+      username.name = "bloxd_username";
+      username.maxLength = 32;
+      username.required = true;
+      username.placeholder = "Confirmed Bloxd username";
+
+      const playerId = document.createElement("input");
+
+      playerId.name = "bloxd_player_id";
+      playerId.maxLength = 128;
+      playerId.required = true;
+      playerId.placeholder = "Permanent Bloxd player ID";
+
+
+      const codeLabel = document.createElement("label");
+
+      codeLabel.append(
+        document.createTextNode("Verification code"),
+        code
+      );
+
+      const userLabel = document.createElement("label");
+
+      userLabel.append(
+        document.createTextNode("Bloxd username"),
+        username
+      );
+
+      const idLabel = document.createElement("label");
+
+      idLabel.append(
+        document.createTextNode("Permanent player ID"),
+        playerId
+      );
+
+
+      const approveButton = makeText(
+        "button",
+        "Authorise this request",
+        "button primary"
+      );
+
+      approveButton.type = "submit";
+
+      form.append(
+        codeLabel,
+        userLabel,
+        idLabel,
+        approveButton
+      );
+
+
+      // AUTHORISE THIS MEMBER
+
+      form.addEventListener("submit", async event => {
+
+        event.preventDefault();
+
+        const submittedForm = event.currentTarget;
+
+        const payload = formValues(submittedForm);
+
+        approveButton.disabled = true;
+
+        try {
+
+          const result = await api(
+            "/api/admin/verify",
+            {
+              method: "POST",
+              body: JSON.stringify(payload)
+            }
+          );
+
+          showNotice(
+            result.message || "Verification approved."
+          );
+
+          await loadPending();
+
+        } catch (error) {
+
+          showNotice(error.message);
+
+          approveButton.disabled = false;
+        }
+      });
+
+      card.append(meta, form);
+
+      pendingEl.append(card);
+    }
+
+  } catch (error) {
+
+    pendingStatusEl.textContent =
+      "Could not load pending requests.";
+
+    pendingEl.replaceChildren(
+      makeText("p", error.message, "empty-state")
+    );
+
+  } finally {
+
+    refreshInProgress = false;
+
+    refreshButton.disabled = false;
+  }
+}
+
+
+// CHECK ADMIN ACCOUNT
+
+async function initialise() {
+
+  try {
+
+    const data = await api("/api/me");
+
+    if (!data.authenticated || !data.user) {
+      throw new Error(
+        "Not signed in. Return home and sign in with Discord."
+      );
+    }
+
+    if (!data.isAdmin) {
+
+      authEl.textContent =
+        "Access denied. This Discord account is not on the administrator allow-list.";
+
+      panels.forEach(panel => {
+        panel.hidden = true;
+      });
+
+      return;
+    }
+
+    isAdmin = true;
+
+    authEl.textContent =
+      `Administrator access confirmed for ${data.user.global_name || data.user.username}.`;
+
+    await loadPending();
+
+  } catch (error) {
+
+    authEl.textContent =
+      `${error.message} Sign in with an authorised Discord account.`;
+
+    panels.forEach(panel => {
+      panel.hidden = true;
+    });
+  }
+}
+
+
+// REFRESH BUTTON
+
+document
+  .getElementById("refresh")
+  .addEventListener("click", loadPending);
+
+
+// MANUAL CODE APPROVAL
+
+document
+  .getElementById("approve")
+  .addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    // IMPORTANT: Save the form before awaiting.
+    const form = event.currentTarget;
+
+    try {
+
+      const result = await api(
+        "/api/admin/verify",
+        {
+          method: "POST",
+          body: JSON.stringify(formValues(form))
+        }
+      );
+
+      showNotice(
+        result.message || "Verification approved."
+      );
+
+      form.reset();
+
+      await loadPending();
+
+    } catch (error) {
+
+      showNotice(error.message);
+    }
+  });
+
+
+// MANUAL MEMBER VERIFICATION
+
+document
+  .getElementById("manual")
+  .addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    // Save reference before asynchronous request.
+    const form = event.currentTarget;
+
+    try {
+
+      const result = await api(
+        "/api/admin/manual-add",
+        {
+          method: "POST",
+          body: JSON.stringify(formValues(form))
+        }
+      );
+
+      showNotice(
+        result.message || "Member manually verified."
+      );
+
+      form.reset();
+
+    } catch (error) {
+
+      showNotice(error.message);
+    }
+  });
+
+
+// LOOK UP DISCORD ACCOUNT
+
+document
+  .getElementById("lookup")
+  .addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const form = event.currentTarget;
+
+    try {
+
+      const id = formValues(form).discord_id;
+
+      const result = await api(
+        `/api/admin/view?discord_id=${encodeURIComponent(id)}`
+      );
+
+      const output =
+        document.getElementById("lookup-result");
+
+      output.hidden = false;
+
+      output.textContent = JSON.stringify(
+        result.user,
+        null,
+        2
+      );
+
+    } catch (error) {
+
+      showNotice(error.message);
+    }
+  });
+
+
+// REMOVE MEMBER VERIFICATION
+
+document
+  .getElementById("remove")
+  .addEventListener("submit", async event => {
+
+    event.preventDefault();
+
+    const form = event.currentTarget;
+
+    if (!window.confirm(
+      "Remove verification for this Discord account?"
+    )) {
+      return;
+    }
+
+    try {
+
+      const result = await api(
+        "/api/admin/remove",
+        {
+          method: "POST",
+          body: JSON.stringify(formValues(form))
+        }
+      );
+
+      showNotice(
+        result.message || "Verification removed."
+      );
+
+      form.reset();
+
+    } catch (error) {
+
+      showNotice(error.message);
+    }
+  });
+
+
+// START
+
+initialise();
+
+</script>
+</body>
+</html>
