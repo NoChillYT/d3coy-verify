@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chilly Administration</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="shell">
+  <nav>
+    <a class="brand" href="/">
+      <span class="mark">C</span>
+      <span>CHILLY <b>ADMINISTRATION</b></span>
+    </a>
+    <div>
+      <a class="navlink" href="/members.html">Members</a>
+      <a class="navlink" href="/qotd">QOTD</a>
+      <a class="navlink" id="signout" href="/api/auth/logout" hidden>Sign out</a>
+    </div>
+  </nav>
+
+  <section class="hero">
+    <div class="eyebrow">BLOXD.IO COMMUNITY PORTAL</div>
+    <h1 id="headline">Your community.<br><span>One dashboard.</span></h1>
+    <p id="welcome">Sign in with Discord to link your Bloxd identity, view your verification status, and access community tools.</p>
+
+    <div id="guest-actions">
+      <a class="button primary" href="/api/auth/login">Continue with Discord ↗</a>
+      <a class="button secondary" href="/members.html">Verified members</a>
+    </div>
+
+    <div id="member-actions" hidden>
+      <section class="panel">
+        <h2>Member dashboard</h2>
+        <p id="account-status">Loading account…</p>
+        <a class="button primary" id="verify-link" href="/verify.html">Start Bloxd verification</a>
+        <a class="button secondary" href="/members.html">Member directory</a>
+        <a class="button secondary" id="admin-link" href="/admin-dashboard" hidden>Admin dashboard</a>
+        <a class="button secondary" id="tools-link" href="/admin-tools" hidden>Admin tools</a>
+      </section>
+    </div>
+
+    <div class="grid">
+      <section class="panel">
+        <h3>Question of the Day</h3>
+        <p id="qotd">Loading today's question…</p>
+        <a href="/qotd">View QOTD →</a>
+      </section>
+      <section class="panel">
+        <h3>Verification</h3>
+        <p>Link your Discord account to your Bloxd.io identity using a one-time verification code reviewed by staff.</p>
+        <a href="/verify.html">Open verification →</a>
+      </section>
+    </div>
+
+    <p id="notice" class="notice" hidden></p>
+  </section>
+</main>
+
+<script>
+(async()=>{
+  try {
+    const q=await fetch("/api/qotd",{cache:"no-store"}).then(r=>r.json());
+    document.getElementById("qotd").textContent=
+      q.qotd?.question||"No question has been posted yet.";
+  } catch {
+    document.getElementById("qotd").textContent="QOTD unavailable.";
+  }
+
+  try {
+    const r=await fetch("/api/me",{cache:"no-store"});
+    if(!r.ok)return;
+    const d=await r.json();
+    if(!d.authenticated)return;
+
+    document.getElementById("guest-actions").hidden=true;
+    document.getElementById("member-actions").hidden=false;
+    document.getElementById("signout").hidden=false;
+
+    document.getElementById("headline").innerHTML=
+      "Welcome back,<br><span>"+
+      (d.user.global_name||d.user.username).replace(/[&<>"]/g,c=>({
+        "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"
+      }[c]))+".</span>";
+
+    document.getElementById("welcome").textContent=
+      "Your Chilly member dashboard.";
+
+    document.getElementById("account-status").textContent=
+      d.user.verified
+        ? "Verified Bloxd account: "+(d.user.bloxd_username||"Linked")+"."
+        : "Your Bloxd account is not verified yet.";
+
+    if(d.user.verified)
+      document.getElementById("verify-link").textContent="View verification page";
+
+    if(d.isAdmin) {
+      document.getElementById("admin-link").hidden=false;
+      document.getElementById("tools-link").hidden=false;
+    }
+  } catch {}
+})();
+</script>
+</body>
+</html>
