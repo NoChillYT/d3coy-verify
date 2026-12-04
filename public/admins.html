@@ -5,7 +5,77 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <title>Chilly Admin Dashboard</title>
   <link rel="stylesheet" href="/style.css">
+
+  <style>
+    .test-code {
+      margin-top: 18px;
+      padding: 20px;
+      border: 1px solid rgba(255,255,255,.12);
+      border-radius: 14px;
+      background: rgba(255,255,255,.035);
+    }
+
+    .test-code-value {
+      margin: 16px 0;
+      padding: 18px;
+      border-radius: 10px;
+      background: rgba(0,0,0,.25);
+      text-align: center;
+      font-size: 30px;
+      font-weight: 800;
+      letter-spacing: 7px;
+      overflow-wrap: anywhere;
+    }
+
+    .command-box {
+      padding: 12px;
+      margin: 12px 0;
+      border-radius: 8px;
+      background: rgba(0,0,0,.3);
+      font-family: monospace;
+      overflow-wrap: anywhere;
+    }
+
+    .test-message {
+      margin-top: 12px;
+    }
+
+    .warning {
+      padding: 12px;
+      margin-top: 14px;
+      border-left: 3px solid #e5a33b;
+      background: rgba(229,163,59,.08);
+      border-radius: 5px;
+      font-size: 13px;
+    }
+
+    .pending-card {
+      padding: 16px;
+      margin: 14px 0;
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 12px;
+    }
+
+    .pending-fields {
+      margin-top: 12px;
+    }
+
+    .result {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    button:disabled {
+      opacity: .55;
+      cursor: not-allowed;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+  </style>
 </head>
+
 <body>
 <main class="shell">
   <nav>
@@ -18,323 +88,686 @@
 
   <section class="hero wide">
     <div class="eyebrow">RESTRICTED ADMINISTRATOR AREA</div>
+
     <h1>Admin <span>dashboard.</span></h1>
+
     <p id="auth">Checking administrator access…</p>
 
+    <!-- DASHBOARD STATISTICS -->
     <div class="stats" id="stats">
-      <div class="panel"><small>VERIFIED MEMBERS</small><h2 id="verified">—</h2></div>
-      <div class="panel"><small>PENDING CODES</small><h2 id="pending-count">—</h2></div>
-      <div class="panel"><small>OPEN REPORTS</small><h2 id="reports-count">—</h2></div>
-      <div class="panel"><small>STAFF ROSTER</small><h2 id="staff-count">—</h2></div>
+      <div class="panel">
+        <small>VERIFIED MEMBERS</small>
+        <h2 id="verified">—</h2>
+      </div>
+
+      <div class="panel">
+        <small>PENDING CODES</small>
+        <h2 id="pending-count">—</h2>
+      </div>
+
+      <div class="panel">
+        <small>OPEN REPORTS</small>
+        <h2 id="reports-count">—</h2>
+      </div>
+
+      <div class="panel">
+        <small>STAFF ROSTER</small>
+        <h2 id="staff-count">—</h2>
+      </div>
     </div>
 
+    <!-- TEST VERIFICATION CODE -->
+    <section class="panel">
+      <h2>Test Verification Code</h2>
+
+      <p>
+        Generate a temporary verification code to test the
+        Bloxd verification process.
+      </p>
+
+      <button
+        class="button primary"
+        id="generate-test-code"
+        type="button"
+      >
+        Generate Test Code
+      </button>
+
+      <div class="test-code" id="test-code-result" hidden>
+        <small>YOUR GENERATED CODE</small>
+
+        <div
+          class="test-code-value"
+          id="test-code-value"
+        >--------</div>
+
+        <small>ENTER THIS COMMAND IN BLOXD</small>
+
+        <div
+          class="command-box"
+          id="test-command-value"
+        ></div>
+
+        <p id="test-code-expiry">
+          Expires in 15 minutes.
+        </p>
+
+        <button
+          class="button secondary"
+          id="copy-test-command"
+          type="button"
+        >
+          Copy Bloxd Command
+        </button>
+      </div>
+
+      <p
+        id="test-code-message"
+        class="notice test-message"
+        role="status"
+        aria-live="polite"
+      ></p>
+
+      <div class="warning">
+        <strong>Testing notice:</strong>
+        This code is associated with the Discord account currently
+        signed in. Approving it links the Bloxd account to that
+        Discord account. Do not use it to verify another member.
+      </div>
+    </section>
+
+    <!-- QUESTION OF THE DAY -->
     <section class="panel">
       <h2>Question of the Day</h2>
+
       <form id="qotd-form">
-        <label>Question
-          <input name="question" required maxlength="500" placeholder="What is today's question?">
+        <label>
+          Question
+          <input
+            name="question"
+            required
+            maxlength="500"
+            placeholder="What is today's question?"
+          >
         </label>
-        <label>Answer (optional)
-          <input name="answer" maxlength="500" placeholder="Optional answer">
+
+        <label>
+          Answer (optional)
+          <input
+            name="answer"
+            maxlength="500"
+            placeholder="Optional answer"
+          >
         </label>
-        <button class="button primary">Publish QOTD</button>
+
+        <button class="button primary">
+          Publish QOTD
+        </button>
       </form>
-      <p id="qotd-status" class="notice" hidden></p>
+
+      <p
+        id="qotd-status"
+        class="notice"
+        hidden
+      ></p>
     </section>
 
+    <!-- PENDING VERIFICATIONS -->
     <section class="panel">
-      <h2>Pending verifications</h2>
-      <button class="button secondary" id="refresh">Refresh</button>
-      <div id="pending-list">Loading…</div>
+      <h2>Pending Verifications</h2>
+
+      <button
+        class="button secondary"
+        id="refresh"
+        type="button"
+      >
+        Refresh
+      </button>
+
+      <div id="pending-list">
+        Loading…
+      </div>
     </section>
 
+    <!-- MANUAL APPROVAL -->
     <section class="panel">
-      <h2>Approve verification manually</h2>
+      <h2>Approve Verification Manually</h2>
+
       <form id="approve">
-        <label>Code<input name="code" required minlength="8" maxlength="8"></label>
-        <label>Bloxd username<input name="bloxd_username" required maxlength="32"></label>
-        <label>Permanent Bloxd player ID<input name="bloxd_player_id" required maxlength="128"></label>
-        <button class="button primary">Approve &amp; link</button>
+        <label>
+          Verification code
+          <input
+            name="code"
+            required
+            minlength="8"
+            maxlength="8"
+            placeholder="XXXXXXXX"
+          >
+        </label>
+
+        <label>
+          Bloxd username
+          <input
+            name="bloxd_username"
+            required
+            maxlength="32"
+          >
+        </label>
+
+        <label>
+          Permanent Bloxd player ID
+          <input
+            name="bloxd_player_id"
+            required
+            maxlength="128"
+          >
+        </label>
+
+        <button class="button primary">
+          Approve &amp; Link
+        </button>
       </form>
     </section>
 
+    <!-- MANUAL MEMBER VERIFICATION -->
     <section class="panel">
-      <h2>Manually verify member</h2>
+      <h2>Manually Verify Member</h2>
+
       <form id="manual">
-        <label>Discord user ID<input name="discord_id" required pattern="[0-9]{17,20}"></label>
-        <label>Bloxd username<input name="bloxd_username" required maxlength="32"></label>
-        <label>Permanent player ID<input name="bloxd_player_id" required maxlength="128"></label>
-        <button class="button secondary">Verify member</button>
+        <label>
+          Discord user ID
+          <input
+            name="discord_id"
+            required
+            pattern="[0-9]{17,20}"
+          >
+        </label>
+
+        <label>
+          Bloxd username
+          <input
+            name="bloxd_username"
+            required
+            maxlength="32"
+          >
+        </label>
+
+        <label>
+          Permanent player ID
+          <input
+            name="bloxd_player_id"
+            required
+            maxlength="128"
+          >
+        </label>
+
+        <button class="button secondary">
+          Verify Member
+        </button>
       </form>
     </section>
 
+    <!-- LOOKUP AND REMOVE -->
     <section class="panel">
-      <h2>Look up / remove verification</h2>
+      <h2>Look Up / Remove Verification</h2>
+
       <form id="lookup">
-        <label>Discord user ID<input name="discord_id" required pattern="[0-9]{17,20}"></label>
-        <button class="button secondary">Look up</button>
+        <label>
+          Discord user ID
+          <input
+            name="discord_id"
+            required
+            pattern="[0-9]{17,20}"
+          >
+        </label>
+
+        <button class="button secondary">
+          Look Up
+        </button>
       </form>
-      <pre id="lookup-result" class="result" hidden></pre>
+
+      <pre
+        id="lookup-result"
+        class="result"
+        hidden
+      ></pre>
 
       <form id="remove">
-        <label>Discord user ID to unverify<input name="discord_id" required pattern="[0-9]{17,20}"></label>
-        <button class="button danger">Remove verification</button>
+        <label>
+          Discord user ID to unverify
+          <input
+            name="discord_id"
+            required
+            pattern="[0-9]{17,20}"
+          >
+        </label>
+
+        <button class="button danger">
+          Remove Verification
+        </button>
       </form>
     </section>
 
+    <!-- RECENT REPORTS -->
     <section class="panel">
-      <h2>Recent reports</h2>
-      <button class="button secondary" id="reports-refresh">Refresh reports</button>
-      <div id="reports-list">Loading…</div>
+      <h2>Recent Reports</h2>
+
+      <button
+        class="button secondary"
+        id="reports-refresh"
+        type="button"
+      >
+        Refresh Reports
+      </button>
+
+      <div id="reports-list">
+        Loading…
+      </div>
     </section>
 
-    <p id="notice" class="notice" hidden></p>
+    <p
+      id="notice"
+      class="notice"
+      role="status"
+      aria-live="polite"
+      hidden
+    ></p>
+
   </section>
 </main>
 
 <script>
 "use strict";
 
-const $=id=>document.getElementById(id);
+const $ = id => document.getElementById(id);
 
-async function api(url,opts={}) {
-  const h=new Headers(opts.headers||{});
-  if(opts.body)h.set("content-type","application/json");
+const values = form =>
+  Object.fromEntries(new FormData(form).entries());
 
-  const r=await fetch(url,{
-    credentials:"same-origin",
-    cache:"no-store",
-    ...opts,
-    headers:h
+// --------------------------------------------------
+// API HELPER
+// --------------------------------------------------
+
+async function api(url, options = {}) {
+  const headers = new Headers(options.headers || {});
+
+  if (options.body) {
+    headers.set("content-type", "application/json");
+  }
+
+  const response = await fetch(url, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...options,
+    headers
   });
 
-  const d=await r.json().catch(()=>({error:"Invalid response"}));
-  if(!r.ok)throw Error(d.error||"Request failed");
-  return d;
+  const data = await response.json().catch(() => ({
+    error: "Invalid server response."
+  }));
+
+  if (!response.ok) {
+    throw new Error(data.error || "Request failed.");
+  }
+
+  return data;
 }
 
-const values=f=>Object.fromEntries(new FormData(f).entries());
+// --------------------------------------------------
+// NOTIFICATIONS
+// --------------------------------------------------
 
-function note(s) {
-  $("notice").hidden=false;
-  $("notice").textContent=s;
+function note(message) {
+  $("notice").hidden = false;
+  $("notice").textContent = message;
 }
 
-async function loadPending() {
-  const d=await api("/api/admin/pending");
-  const root=$("pending-list");
-  root.replaceChildren();
+function testMessage(message) {
+  $("test-code-message").textContent = message;
+}
 
-  if(!d.pending.length) {
-    root.textContent="No active pending codes.";
+// --------------------------------------------------
+// TEST CODE GENERATOR
+// --------------------------------------------------
+
+let generatedCommand = "";
+
+$("generate-test-code").addEventListener("click", async () => {
+  const button = $("generate-test-code");
+  const result = $("test-code-result");
+
+  button.disabled = true;
+  button.textContent = "Generating...";
+  result.hidden = true;
+  testMessage("");
+
+  try {
+    const data = await api("/api/admin/test-code", {
+      method: "POST"
+    });
+
+    if (!data.ok || !data.code) {
+      throw new Error(
+        data.error || "Could not generate a test code."
+      );
+    }
+
+    generatedCommand =
+      data.worldCommand ||
+      data.command ||
+      "!d3coy " + data.code;
+
+    $("test-code-value").textContent = data.code;
+    $("test-command-value").textContent = generatedCommand;
+
+    $("test-code-expiry").textContent =
+      "Expires in 15 minutes.";
+
+    result.hidden = false;
+
+    testMessage(
+      "Test code generated successfully. Enter the command in Bloxd."
+    );
+
+    // Refresh the pending list so the generated code appears.
+    await Promise.all([
+      loadPending(),
+      loadStats()
+    ]);
+
+  } catch (error) {
+    testMessage(error.message);
+  } finally {
+    button.disabled = false;
+    button.textContent = "Generate Test Code";
+  }
+});
+
+// --------------------------------------------------
+// COPY GENERATED COMMAND
+// --------------------------------------------------
+
+$("copy-test-command").addEventListener("click", async () => {
+  if (!generatedCommand) {
+    testMessage("Generate a code first.");
     return;
   }
 
-  for(const x of d.pending) {
-    const card=document.createElement("article");
-    card.className="pending-card";
+  try {
+    await navigator.clipboard.writeText(generatedCommand);
+    testMessage("Bloxd command copied!");
+  } catch {
+    testMessage(
+      "Automatic copying failed. Select and copy the command manually."
+    );
+  }
+});
 
-    const info=document.createElement("div");
-    info.textContent=
-      `${x.global_name||x.discord_username||"Member"} · ${x.discord_id} · Code ${x.code}`;
+// --------------------------------------------------
+// PENDING VERIFICATIONS
+// --------------------------------------------------
 
-    const f=document.createElement("form");
-    f.className="pending-fields";
+async function loadPending() {
+  const data = await api("/api/admin/pending");
+  const root = $("pending-list");
 
-    for(const [n,p] of [
-      ["bloxd_username","Bloxd username"],
-      ["bloxd_player_id","Permanent player ID"]
+  root.replaceChildren();
+
+  if (!data.pending || data.pending.length === 0) {
+    root.textContent = "No active pending codes.";
+    return;
+  }
+
+  for (const item of data.pending) {
+    const card = document.createElement("article");
+    card.className = "pending-card";
+
+    const info = document.createElement("div");
+
+    info.textContent =
+      `${item.global_name || item.discord_username || "Member"} · ` +
+      `${item.discord_id} · Code ${item.code}`;
+
+    const form = document.createElement("form");
+    form.className = "pending-fields";
+
+    for (const [name, placeholder] of [
+      ["bloxd_username", "Bloxd username"],
+      ["bloxd_player_id", "Permanent player ID"]
     ]) {
-      const l=document.createElement("label");
-      l.textContent=p;
-      const i=document.createElement("input");
-      i.name=n;
-      i.required=true;
-      l.append(i);
-      f.append(l);
+      const label = document.createElement("label");
+      label.textContent = placeholder;
+
+      const input = document.createElement("input");
+      input.name = name;
+      input.required = true;
+
+      label.append(input);
+      form.append(label);
     }
 
-    const c=document.createElement("input");
-    c.type="hidden";
-    c.name="code";
-    c.value=x.code;
-    f.append(c);
+    const codeInput = document.createElement("input");
+    codeInput.type = "hidden";
+    codeInput.name = "code";
+    codeInput.value = item.code;
 
-    const b=document.createElement("button");
-    b.className="button primary";
-    b.textContent="Approve";
-    f.append(b);
+    form.append(codeInput);
 
-    f.addEventListener("submit",async e=>{
-      e.preventDefault();
-      const form=e.currentTarget;
+    const button = document.createElement("button");
+    button.className = "button primary";
+    button.textContent = "Approve";
+    form.append(button);
+
+    form.addEventListener("submit", async event => {
+      event.preventDefault();
+
+      const submitButton = form.querySelector("button");
+      submitButton.disabled = true;
+
       try {
-        await api("/api/admin/verify",{
-          method:"POST",
-          body:JSON.stringify(values(form))
+        const data = await api("/api/admin/verify", {
+          method: "POST",
+          body: JSON.stringify(values(form))
         });
-        note("Verification approved.");
-        await loadPending();
-        await loadStats();
-      } catch(err) {
-        note(err.message);
+
+        note(data.message || "Verification approved.");
+
+        await Promise.all([
+          loadPending(),
+          loadStats()
+        ]);
+
+      } catch (error) {
+        note(error.message);
+        submitButton.disabled = false;
       }
     });
 
-    card.append(info,f);
+    card.append(info, form);
     root.append(card);
   }
 }
 
+// --------------------------------------------------
+// DASHBOARD STATISTICS
+// --------------------------------------------------
+
 async function loadStats() {
-  const d=await api("/api/admin/summary");
-  $("verified").textContent=d.verified;
-  $("pending-count").textContent=d.pending;
-  $("reports-count").textContent=d.openReports;
-  $("staff-count").textContent=d.staff;
+  const data = await api("/api/admin/summary");
+
+  $("verified").textContent = data.verified ?? 0;
+  $("pending-count").textContent = data.pending ?? 0;
+  $("reports-count").textContent = data.openReports ?? 0;
+  $("staff-count").textContent = data.staff ?? 0;
 }
 
+// --------------------------------------------------
+// REPORTS
+// --------------------------------------------------
+
 async function loadReports() {
-  const d=await api("/api/admin/reports");
-  const root=$("reports-list");
+  const data = await api("/api/admin/reports");
+  const root = $("reports-list");
+
   root.replaceChildren();
 
-  if(!d.reports.length) {
-    root.textContent="No reports yet.";
+  if (!data.reports || data.reports.length === 0) {
+    root.textContent = "No reports yet.";
     return;
   }
 
-  for(const r of d.reports) {
-    const p=document.createElement("p");
-    p.textContent=`#${r.id} [${r.status}] ${r.category}: ${r.subject} — ${r.details}`;
-    root.append(p);
+  for (const report of data.reports) {
+    const item = document.createElement("p");
+
+    item.textContent =
+      `#${report.id} [${report.status}] ` +
+      `${report.category}: ${report.subject} — ${report.details}`;
+
+    root.append(item);
   }
 }
 
-(async()=>{
+// --------------------------------------------------
+// INITIAL ADMIN AUTHENTICATION
+// --------------------------------------------------
+
+(async () => {
   try {
-    const me=await api("/api/me");
-    if(!me.isAdmin)throw Error("Administrator access required.");
+    const me = await api("/api/me");
 
-    $("auth").textContent=
-      `Signed in as ${me.user.global_name||me.user.username}. Administrator access confirmed.`;
+    if (!me.isAdmin) {
+      throw new Error(
+        "Administrator access required. You need the Staff role."
+      );
+    }
 
-    await Promise.all([loadPending(),loadStats(),loadReports()]);
-  } catch(e) {
-    $("auth").textContent=e.message;
-    $("stats").hidden=true;
-    document.querySelectorAll(".wide .panel").forEach(x=>x.hidden=true);
+    $("auth").textContent =
+      `Signed in as ${me.user.global_name || me.user.username}. ` +
+      "Administrator access confirmed.";
+
+    await Promise.all([
+      loadPending(),
+      loadStats(),
+      loadReports()
+    ]);
+
+  } catch (error) {
+    $("auth").textContent = error.message;
+    $("stats").hidden = true;
+
+    document
+      .querySelectorAll(".wide .panel")
+      .forEach(panel => panel.hidden = true);
   }
 })();
 
-$("refresh").onclick=()=>loadPending().catch(e=>note(e.message));
-$("reports-refresh").onclick=()=>loadReports().catch(e=>note(e.message));
+// --------------------------------------------------
+// REFRESH BUTTONS
+// --------------------------------------------------
 
-for(const [id,url] of [
-  ["approve","/api/admin/verify"],
-  ["manual","/api/admin/manual-add"],
-  ["remove","/api/admin/remove"]
+$("refresh").addEventListener("click", () => {
+  loadPending()
+    .then(loadStats)
+    .catch(error => note(error.message));
+});
+
+$("reports-refresh").addEventListener("click", () => {
+  loadReports().catch(error => note(error.message));
+});
+
+// --------------------------------------------------
+// APPROVE / MANUAL VERIFY / REMOVE FORMS
+// --------------------------------------------------
+
+for (const [id, endpoint] of [
+  ["approve", "/api/admin/verify"],
+  ["manual", "/api/admin/manual-add"],
+  ["remove", "/api/admin/remove"]
 ]) {
-  $(id).addEventListener("submit",async e=>{
-    e.preventDefault();
-    const f=e.currentTarget;
+  $(id).addEventListener("submit", async event => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const button = form.querySelector("button");
+
+    button.disabled = true;
+
     try {
-      const d=await api(url,{
-        method:"POST",
-        body:JSON.stringify(values(f))
+      const data = await api(endpoint, {
+        method: "POST",
+        body: JSON.stringify(values(form))
       });
-      note(d.message||"Saved.");
-      f.reset();
-      await Promise.all([loadPending(),loadStats()]);
-    } catch(err) {
-      note(err.message);
+
+      note(data.message || "Saved successfully.");
+
+      form.reset();
+
+      await Promise.all([
+        loadPending(),
+        loadStats()
+      ]);
+
+    } catch (error) {
+      note(error.message);
+    } finally {
+      button.disabled = false;
     }
   });
 }
 
-$("lookup").onsubmit=async e=>{
-  e.preventDefault();
-  try {
-    const id=values(e.currentTarget).discord_id;
-    const d=await api("/api/admin/view?discord_id="+encodeURIComponent(id));
-    $("lookup-result").hidden=false;
-    $("lookup-result").textContent=JSON.stringify(d.user,null,2);
-  } catch(err) {
-    note(err.message);
-  }
-};
+// --------------------------------------------------
+// MEMBER LOOKUP
+// --------------------------------------------------
 
-$("qotd-form").onsubmit=async e=>{
-  e.preventDefault();
+$("lookup").addEventListener("submit", async event => {
+  event.preventDefault();
+
   try {
-    const d=await api("/api/qotd",{
-      method:"POST",
-      body:JSON.stringify(values(e.currentTarget))
+    const id = values(event.currentTarget).discord_id;
+
+    const data = await api(
+      "/api/admin/view?discord_id=" +
+      encodeURIComponent(id)
+    );
+
+    $("lookup-result").hidden = false;
+
+    $("lookup-result").textContent =
+      JSON.stringify(data.user, null, 2);
+
+  } catch (error) {
+    note(error.message);
+  }
+});
+
+// --------------------------------------------------
+// QUESTION OF THE DAY
+// --------------------------------------------------
+
+$("qotd-form").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const form = event.currentTarget;
+
+  try {
+    const data = await api("/api/qotd", {
+      method: "POST",
+      body: JSON.stringify(values(form))
     });
-    $("qotd-status").hidden=false;
-    $("qotd-status").textContent=
-      "Question of the Day published: "+d.qotd.question;
-    e.currentTarget.reset();
-  } catch(err) {
-    $("qotd-status").hidden=false;
-    $("qotd-status").textContent=err.message;
+
+    $("qotd-status").hidden = false;
+
+    $("qotd-status").textContent =
+      "Question of the Day published: " +
+      data.qotd.question;
+
+    form.reset();
+
+  } catch (error) {
+    $("qotd-status").hidden = false;
+    $("qotd-status").textContent = error.message;
   }
-};
-</script>
-  <script>
-(() => {
-  const generateButton = document.getElementById("generate-test-code");
-  const copyButton = document.getElementById("copy-test-command");
-  const result = document.getElementById("test-code-result");
-  const codeValue = document.getElementById("test-code-value");
-  const commandValue = document.getElementById("test-command-value");
-  const expiry = document.getElementById("test-code-expiry");
-  const message = document.getElementById("test-code-message");
-
-  if (!generateButton) return;
-
-  generateButton.addEventListener("click", async () => {
-    generateButton.disabled = true;
-    generateButton.textContent = "Generating...";
-    message.textContent = "";
-    result.hidden = true;
-
-    try {
-      const response = await fetch("/api/admin/test-code", {
-        method: "POST",
-        credentials: "include"
-      });
-
-      const data = await response.json();
-
-      if (!response.ok || !data.ok) {
-        throw new Error(data.error || "Could not generate a test code.");
-      }
-
-      codeValue.textContent = data.code;
-      commandValue.textContent =
-        data.worldCommand || data.command || "!d3coy " + data.code;
-
-      expiry.textContent = "Expires in 15 minutes.";
-      result.hidden = false;
-      message.textContent = "Test code generated successfully.";
-    } catch (error) {
-      message.textContent = error.message;
-    } finally {
-      generateButton.disabled = false;
-      generateButton.textContent = "Generate Test Code";
-    }
-  });
-
-  copyButton?.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(commandValue.textContent);
-      message.textContent = "Bloxd command copied!";
-    } catch {
-      message.textContent = "Could not copy automatically. Select and copy the command.";
-    }
-  });
-})();
+});
 </script>
 </body>
 </html>
