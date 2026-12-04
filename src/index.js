@@ -3,7 +3,7 @@ import { handleAdministrationCommand } from "./administration.js";
 const SESSION_COOKIE = "chilly_session";
 const STATE_COOKIE = "chilly_oauth_state";
 const SESSION_TTL = 7 * 24 * 60 * 60;
-const DEFAULT_ADMIN_IDS = ["1335247328478498916"];
+const DEFAULT_ADMIN_IDS = ["1335247328478498916","1520791006180806807"];
 const STAFF_ROLE_ID = "1520791006180806807";
 const SITE_URL = "https://d3coy-verify.bloxdionewyear.workers.dev/";
 
