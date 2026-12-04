@@ -1,0 +1,285 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Chilly Admin Dashboard</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="shell">
+  <nav>
+    <a class="brand" href="/">
+      <span class="mark">C</span>
+      <span>CHILLY <b>ADMIN</b></span>
+    </a>
+    <a class="navlink" href="/api/auth/logout">Sign out</a>
+  </nav>
+
+  <section class="hero wide">
+    <div class="eyebrow">RESTRICTED ADMINISTRATOR AREA</div>
+    <h1>Admin <span>dashboard.</span></h1>
+    <p id="auth">Checking administrator access…</p>
+
+    <div class="stats" id="stats">
+      <div class="panel"><small>VERIFIED MEMBERS</small><h2 id="verified">—</h2></div>
+      <div class="panel"><small>PENDING CODES</small><h2 id="pending-count">—</h2></div>
+      <div class="panel"><small>OPEN REPORTS</small><h2 id="reports-count">—</h2></div>
+      <div class="panel"><small>STAFF ROSTER</small><h2 id="staff-count">—</h2></div>
+    </div>
+
+    <section class="panel">
+      <h2>Question of the Day</h2>
+      <form id="qotd-form">
+        <label>Question
+          <input name="question" required maxlength="500" placeholder="What is today's question?">
+        </label>
+        <label>Answer (optional)
+          <input name="answer" maxlength="500" placeholder="Optional answer">
+        </label>
+        <button class="button primary">Publish QOTD</button>
+      </form>
+      <p id="qotd-status" class="notice" hidden></p>
+    </section>
+
+    <section class="panel">
+      <h2>Pending verifications</h2>
+      <button class="button secondary" id="refresh">Refresh</button>
+      <div id="pending-list">Loading…</div>
+    </section>
+
+    <section class="panel">
+      <h2>Approve verification manually</h2>
+      <form id="approve">
+        <label>Code<input name="code" required minlength="8" maxlength="8"></label>
+        <label>Bloxd username<input name="bloxd_username" required maxlength="32"></label>
+        <label>Permanent Bloxd player ID<input name="bloxd_player_id" required maxlength="128"></label>
+        <button class="button primary">Approve &amp; link</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Manually verify member</h2>
+      <form id="manual">
+        <label>Discord user ID<input name="discord_id" required pattern="[0-9]{17,20}"></label>
+        <label>Bloxd username<input name="bloxd_username" required maxlength="32"></label>
+        <label>Permanent player ID<input name="bloxd_player_id" required maxlength="128"></label>
+        <button class="button secondary">Verify member</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Look up / remove verification</h2>
+      <form id="lookup">
+        <label>Discord user ID<input name="discord_id" required pattern="[0-9]{17,20}"></label>
+        <button class="button secondary">Look up</button>
+      </form>
+      <pre id="lookup-result" class="result" hidden></pre>
+
+      <form id="remove">
+        <label>Discord user ID to unverify<input name="discord_id" required pattern="[0-9]{17,20}"></label>
+        <button class="button danger">Remove verification</button>
+      </form>
+    </section>
+
+    <section class="panel">
+      <h2>Recent reports</h2>
+      <button class="button secondary" id="reports-refresh">Refresh reports</button>
+      <div id="reports-list">Loading…</div>
+    </section>
+
+    <p id="notice" class="notice" hidden></p>
+  </section>
+</main>
+
+<script>
+"use strict";
+
+const $=id=>document.getElementById(id);
+
+async function api(url,opts={}) {
+  const h=new Headers(opts.headers||{});
+  if(opts.body)h.set("content-type","application/json");
+
+  const r=await fetch(url,{
+    credentials:"same-origin",
+    cache:"no-store",
+    ...opts,
+    headers:h
+  });
+
+  const d=await r.json().catch(()=>({error:"Invalid response"}));
+  if(!r.ok)throw Error(d.error||"Request failed");
+  return d;
+}
+
+const values=f=>Object.fromEntries(new FormData(f).entries());
+
+function note(s) {
+  $("notice").hidden=false;
+  $("notice").textContent=s;
+}
+
+async function loadPending() {
+  const d=await api("/api/admin/pending");
+  const root=$("pending-list");
+  root.replaceChildren();
+
+  if(!d.pending.length) {
+    root.textContent="No active pending codes.";
+    return;
+  }
+
+  for(const x of d.pending) {
+    const card=document.createElement("article");
+    card.className="pending-card";
+
+    const info=document.createElement("div");
+    info.textContent=
+      `${x.global_name||x.discord_username||"Member"} · ${x.discord_id} · Code ${x.code}`;
+
+    const f=document.createElement("form");
+    f.className="pending-fields";
+
+    for(const [n,p] of [
+      ["bloxd_username","Bloxd username"],
+      ["bloxd_player_id","Permanent player ID"]
+    ]) {
+      const l=document.createElement("label");
+      l.textContent=p;
+      const i=document.createElement("input");
+      i.name=n;
+      i.required=true;
+      l.append(i);
+      f.append(l);
+    }
+
+    const c=document.createElement("input");
+    c.type="hidden";
+    c.name="code";
+    c.value=x.code;
+    f.append(c);
+
+    const b=document.createElement("button");
+    b.className="button primary";
+    b.textContent="Approve";
+    f.append(b);
+
+    f.addEventListener("submit",async e=>{
+      e.preventDefault();
+      const form=e.currentTarget;
+      try {
+        await api("/api/admin/verify",{
+          method:"POST",
+          body:JSON.stringify(values(form))
+        });
+        note("Verification approved.");
+        await loadPending();
+        await loadStats();
+      } catch(err) {
+        note(err.message);
+      }
+    });
+
+    card.append(info,f);
+    root.append(card);
+  }
+}
+
+async function loadStats() {
+  const d=await api("/api/admin/summary");
+  $("verified").textContent=d.verified;
+  $("pending-count").textContent=d.pending;
+  $("reports-count").textContent=d.openReports;
+  $("staff-count").textContent=d.staff;
+}
+
+async function loadReports() {
+  const d=await api("/api/admin/reports");
+  const root=$("reports-list");
+  root.replaceChildren();
+
+  if(!d.reports.length) {
+    root.textContent="No reports yet.";
+    return;
+  }
+
+  for(const r of d.reports) {
+    const p=document.createElement("p");
+    p.textContent=`#${r.id} [${r.status}] ${r.category}: ${r.subject} — ${r.details}`;
+    root.append(p);
+  }
+}
+
+(async()=>{
+  try {
+    const me=await api("/api/me");
+    if(!me.isAdmin)throw Error("Administrator access required.");
+
+    $("auth").textContent=
+      `Signed in as ${me.user.global_name||me.user.username}. Administrator access confirmed.`;
+
+    await Promise.all([loadPending(),loadStats(),loadReports()]);
+  } catch(e) {
+    $("auth").textContent=e.message;
+    $("stats").hidden=true;
+    document.querySelectorAll(".wide .panel").forEach(x=>x.hidden=true);
+  }
+})();
+
+$("refresh").onclick=()=>loadPending().catch(e=>note(e.message));
+$("reports-refresh").onclick=()=>loadReports().catch(e=>note(e.message));
+
+for(const [id,url] of [
+  ["approve","/api/admin/verify"],
+  ["manual","/api/admin/manual-add"],
+  ["remove","/api/admin/remove"]
+]) {
+  $(id).addEventListener("submit",async e=>{
+    e.preventDefault();
+    const f=e.currentTarget;
+    try {
+      const d=await api(url,{
+        method:"POST",
+        body:JSON.stringify(values(f))
+      });
+      note(d.message||"Saved.");
+      f.reset();
+      await Promise.all([loadPending(),loadStats()]);
+    } catch(err) {
+      note(err.message);
+    }
+  });
+}
+
+$("lookup").onsubmit=async e=>{
+  e.preventDefault();
+  try {
+    const id=values(e.currentTarget).discord_id;
+    const d=await api("/api/admin/view?discord_id="+encodeURIComponent(id));
+    $("lookup-result").hidden=false;
+    $("lookup-result").textContent=JSON.stringify(d.user,null,2);
+  } catch(err) {
+    note(err.message);
+  }
+};
+
+$("qotd-form").onsubmit=async e=>{
+  e.preventDefault();
+  try {
+    const d=await api("/api/qotd",{
+      method:"POST",
+      body:JSON.stringify(values(e.currentTarget))
+    });
+    $("qotd-status").hidden=false;
+    $("qotd-status").textContent=
+      "Question of the Day published: "+d.qotd.question;
+    e.currentTarget.reset();
+  } catch(err) {
+    $("qotd-status").hidden=false;
+    $("qotd-status").textContent=err.message;
+  }
+};
+</script>
+</body>
+</html>
