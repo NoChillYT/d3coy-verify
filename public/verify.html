@@ -1,34 +1,83 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Verify · D3COY</title><link rel="stylesheet" href="/style.css"></head>
-<body><main class="shell">
-<nav><a class="brand" href="/"><span class="mark">D</span><span>D3COY <b>VERIFY</b></span></a><a class="navlink" href="/dashboard.html">Dashboard</a></nav>
-<section class="hero">
-<div class="eyebrow">BLOXD ACCOUNT LINKING</div><h1>Verify your<br><span>identity.</span></h1>
-<p id="account">Checking your Discord session…</p>
-<div class="panel">
-<h3>Step 1 — Generate your code</h3><p class="muted">Your code is single-use and expires after 15 minutes.</p>
-<button class="button primary" id="generate">Generate verification code</button>
-<div id="challenge" hidden><p class="eyebrow">YOUR ONE-TIME CODE</p><div id="code" class="code">--------</div><p id="expiry" class="muted"></p><p>Join the official D3COY verification world and enter:</p><code id="command">!d3coy CODE</code></div>
-</div>
-<div class="panel"><h3>Step 2 — Wait for an admin</h3><p class="muted">After entering the command in-game, an administrator checks your actual in-game name and permanent player ID, then approves your link. Do not share your code with anyone except the verification admin.</p></div>
-<p id="message" class="notice" hidden role="status"></p>
-</section></main>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Verify · Chilly</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<main class="shell">
+  <nav>
+    <a class="brand" href="/">CHILLY <b>VERIFY</b></a>
+    <a href="/index.html">Dashboard</a>
+  </nav>
+
+  <section class="hero">
+    <div class="eyebrow">BLOXD ACCOUNT LINKING</div>
+    <h1>Verify your<br><span>identity.</span></h1>
+    <p id="account">Checking your Discord session…</p>
+
+    <section class="panel">
+      <h3>Generate your one-time code</h3>
+      <p>Your code expires after 15 minutes. Enter it in the verification world.</p>
+      <button class="button primary" id="generate">Generate code</button>
+
+      <div id="challenge" hidden>
+        <h2 id="code"></h2>
+        <p id="expiry"></p>
+        <code id="command"></code>
+      </div>
+    </section>
+
+    <p id="message" class="notice" hidden></p>
+  </section>
+</main>
+
 <script>
-const account=document.getElementById("account"), button=document.getElementById("generate"), message=document.getElementById("message");
-fetch("/api/me",{cache:"no-store"}).then(async r=>({ok:r.ok,data:await r.json()})).then(({ok,data})=>{
- if(!ok||!data.authenticated){account.textContent="Please sign in with Discord first.";button.disabled=true;return;}
- account.textContent="Signed in as "+(data.user.global_name||data.user.username)+". "+(data.user.verified?"This account is already verified.":"Ready to start verification.");
- if(data.user.verified) button.disabled=true;
-}).catch(()=>{account.textContent="Could not check your account. Refresh and sign in again.";button.disabled=true;});
-button.addEventListener("click",async()=>{
- button.disabled=true; message.hidden=true;
- try{
-  const r=await fetch("/api/verification/start",{method:"POST",credentials:"same-origin"});
-  const d=await r.json(); if(!r.ok) throw new Error(d.error||"Could not create a code.");
-  document.getElementById("code").textContent=d.code;
-  document.getElementById("command").textContent=d.worldCommand;
-  document.getElementById("expiry").textContent="Expires "+new Date(d.expiresAt*1000).toLocaleTimeString()+".";
-  document.getElementById("challenge").hidden=false;
- }catch(e){message.hidden=false;message.textContent=e.message;button.disabled=false;}
-});
-</script></body></html>
+const $=id=>document.getElementById(id);
+
+fetch("/api/me")
+  .then(async r=>({ok:r.ok,d:await r.json()}))
+  .then(({ok,d})=>{
+    if(!ok) {
+      $("account").textContent="Sign in with Discord first.";
+      $("generate").disabled=true;
+      return;
+    }
+
+    $("account").textContent=
+      "Signed in as "+(d.user.global_name||d.user.username)+
+      (d.user.verified?" · Already verified.":" · Ready to verify.");
+
+    if(d.user.verified)$("generate").disabled=true;
+  })
+  .catch(()=>{
+    $("account").textContent="Unable to check account.";
+    $("generate").disabled=true;
+  });
+
+$("generate").onclick=async()=>{
+  const b=$("generate");
+  b.disabled=true;
+
+  try {
+    const r=await fetch("/api/verification/start",{method:"POST"});
+    const d=await r.json();
+
+    if(!r.ok)throw Error(d.error);
+
+    $("challenge").hidden=false;
+    $("code").textContent=d.code;
+    $("command").textContent=d.worldCommand;
+    $("expiry").textContent=
+      "Expires "+new Date(d.expiresAt*1000).toLocaleTimeString();
+  } catch(e) {
+    $("message").hidden=false;
+    $("message").textContent=e.message;
+    b.disabled=false;
+  }
+};
+</script>
+</body>
+</html>
