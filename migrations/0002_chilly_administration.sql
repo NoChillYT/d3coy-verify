@@ -1,7 +1,3 @@
--- Chilly Administration
--- Staff, reports, suggestions, duty records, infractions,
--- promotions, reviews, polls, giveaways, and audit history.
-
 CREATE TABLE IF NOT EXISTS staff (
   discord_id TEXT PRIMARY KEY,
   added_by TEXT NOT NULL,
@@ -17,9 +13,7 @@ CREATE TABLE IF NOT EXISTS staff_duty (
   duration_seconds INTEGER,
   status TEXT NOT NULL DEFAULT 'active'
 );
-
-CREATE INDEX IF NOT EXISTS idx_staff_duty_user
-ON staff_duty(discord_id);
+CREATE INDEX IF NOT EXISTS idx_staff_duty_user ON staff_duty(discord_id);
 
 CREATE TABLE IF NOT EXISTS administration_reports (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -106,23 +100,15 @@ CREATE TABLE IF NOT EXISTS administration_audit (
   created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
 );
 
-CREATE INDEX IF NOT EXISTS idx_reports_status
-ON administration_reports(status);
+CREATE TABLE IF NOT EXISTS qotd (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  question TEXT NOT NULL,
+  answer TEXT,
+  created_by TEXT NOT NULL,
+  active INTEGER NOT NULL DEFAULT 1,
+  created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
 
-CREATE INDEX IF NOT EXISTS idx_suggestions_status
-ON administration_suggestions(status);
-
-CREATE INDEX IF NOT EXISTS idx_infractions_staff
-ON staff_infractions(staff_discord_id);
-
-CREATE INDEX IF NOT EXISTS idx_promotions_staff
-ON staff_promotions(staff_discord_id);
-
-CREATE INDEX IF NOT EXISTS idx_reviews_staff
-ON staff_reviews(staff_discord_id);
-
-CREATE INDEX IF NOT EXISTS idx_polls_status
-ON administration_polls(status);
-
-CREATE INDEX IF NOT EXISTS idx_giveaways_status
-ON administration_giveaways(status);
+CREATE INDEX IF NOT EXISTS idx_reports_status ON administration_reports(status);
+CREATE INDEX IF NOT EXISTS idx_suggestions_status ON administration_suggestions(status);
+CREATE INDEX IF NOT EXISTS idx_qotd_active ON qotd(active);
