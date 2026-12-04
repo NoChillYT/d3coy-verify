@@ -147,6 +147,43 @@ async function startVerification(request, env) {
     } catch (e) { if (i === 4) throw e; code = makeCode(); }
   }
 }
+async function adminTestCode(request, env) {
+  const auth = await requireAdmin(request, env);
+  if (auth.response) return auth.response;
+
+  const now = Math.floor(Date.now() / 1000);
+
+  // Invalidate previous unused codes for this account.
+  await env.DB.prepare(
+    "UPDATE verification_codes SET used=1 WHERE discord_id=? AND used=0"
+  ).bind(auth.user.discord_id).run();
+
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const bytes = crypto.getRandomValues(new Uint8Array(8));
+    const code = Array.from(bytes, b => alphabet[b % alphabet.length]).join("");
+
+    try {
+      await env.DB.prepare(`
+        INSERT INTO verification_codes
+        (code, discord_id, bloxd_username, expires_at, used)
+        VALUES (?, ?, '', ?, 0)
+      `).bind(code, auth.user.discord_id, now + 900).run();
+
+      return json({
+        ok: true,
+        code,
+        expiresIn: "15 minutes",
+        command: "!d3coy " + code
+      });
+    } catch (error) {
+      if (attempt === 4) throw error;
+    }
+  }
+
+  return json({ error: "Could not generate test code." }, 500);
+}
 async function sendVerificationDM(discordId, env) {
   if (!env.DISCORD_BOT_TOKEN) return false;
   try {
