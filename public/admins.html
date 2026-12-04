@@ -281,5 +281,60 @@ $("qotd-form").onsubmit=async e=>{
   }
 };
 </script>
+  <script>
+(() => {
+  const generateButton = document.getElementById("generate-test-code");
+  const copyButton = document.getElementById("copy-test-command");
+  const result = document.getElementById("test-code-result");
+  const codeValue = document.getElementById("test-code-value");
+  const commandValue = document.getElementById("test-command-value");
+  const expiry = document.getElementById("test-code-expiry");
+  const message = document.getElementById("test-code-message");
+
+  if (!generateButton) return;
+
+  generateButton.addEventListener("click", async () => {
+    generateButton.disabled = true;
+    generateButton.textContent = "Generating...";
+    message.textContent = "";
+    result.hidden = true;
+
+    try {
+      const response = await fetch("/api/admin/test-code", {
+        method: "POST",
+        credentials: "include"
+      });
+
+      const data = await response.json();
+
+      if (!response.ok || !data.ok) {
+        throw new Error(data.error || "Could not generate a test code.");
+      }
+
+      codeValue.textContent = data.code;
+      commandValue.textContent =
+        data.worldCommand || data.command || "!d3coy " + data.code;
+
+      expiry.textContent = "Expires in 15 minutes.";
+      result.hidden = false;
+      message.textContent = "Test code generated successfully.";
+    } catch (error) {
+      message.textContent = error.message;
+    } finally {
+      generateButton.disabled = false;
+      generateButton.textContent = "Generate Test Code";
+    }
+  });
+
+  copyButton?.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(commandValue.textContent);
+      message.textContent = "Bloxd command copied!";
+    } catch {
+      message.textContent = "Could not copy automatically. Select and copy the command.";
+    }
+  });
+})();
+</script>
 </body>
 </html>
