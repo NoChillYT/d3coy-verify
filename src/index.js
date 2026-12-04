@@ -395,6 +395,9 @@ async function api(request, env) {
     return json({members:results});
   }
   if (path === "/api/verification/start" && request.method === "POST") return startVerification(request,env);
+  if (path === "/api/admin/test-code" && request.method === "POST") {
+  return adminTestCode(request, env);
+}
   if (path === "/api/admin/pending" && request.method === "GET") return adminPending(request,env);
   if (path === "/api/admin/verify" && request.method === "POST") return adminVerify(request,env);
   if (path === "/api/admin/manual-add" && request.method === "POST") return adminManualAdd(request,env);
