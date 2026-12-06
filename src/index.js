@@ -1567,12 +1567,71 @@ export default {
       }
 
       if (path === "/admin-tools" || path === "/admin-tools.html") {
-        const auth = await requireAdmin(request, env);
-        if (auth.response) {
-          return Response.redirect(new URL("/api/auth/login", request.url), 302);
+  const auth = await requireAdmin(request, env);
+
+  if (auth.response) {
+    // Not signed in: send the user to Discord OAuth.
+    if (auth.response.status === 401) {
+      return Response.redirect(
+        new URL("/api/auth/login", request.url),
+        302
+      );
+    }
+
+    // Signed in, but missing the Staff role.
+    if (auth.response.status === 403) {
+      return new Response(
+        `<!doctype html>
+        <html lang="en">
+        <head>
+          <meta charset="utf-8">
+          <meta name="viewport" content="width=device-width, initial-scale=1">
+          <title>Access Denied · Chilly Administration</title>
+          <link rel="stylesheet" href="/style.css">
+        </head>
+        <body>
+          <main class="shell">
+            <section class="hero">
+              <div class="eyebrow">CHILLY ADMINISTRATION</div>
+              <h1>Access <span>Denied.</span></h1>
+              <section class="panel">
+                <h2>Administrator access required</h2>
+                <p>
+                  You must have the Staff role in the Discord server
+                  to access Admin Tools.
+                </p>
+                <a class="button primary" href="/admin-dashboard">
+                  Return to Dashboard
+                </a>
+                <a class="button secondary" href="/api/auth/logout">
+                  Sign Out
+                </a>
+              </section>
+            </section>
+          </main>
+        </body>
+        </html>`,
+        {
+          status: 403,
+          headers: {
+            "Content-Type": "text/html; charset=utf-8",
+            "Cache-Control": "no-store"
+          }
         }
-        return env.ASSETS.fetch(new Request(new URL("/admin-tools.html", request.url), request));
-      }
+      );
+    }
+
+    return auth.response;
+  }
+
+  // Authorized: serve the existing Admin Tools page.
+  return env.ASSETS.fetch(
+    new Request(
+      new URL("/admin-tools.html", request.url),
+      request
+    )
+  );
+}
 
       if (
         path === "/admin-dashboard" ||
