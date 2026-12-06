@@ -3,7 +3,7 @@ import { handleFeatureApi, handleFeatureInteraction } from "./features.js";
 
 const SESSION_COOKIE = "chilly_session";
 const STATE_COOKIE = "chilly_oauth_state";
-const SESSION_TTL = 7 * 24 * 60 * 60;
+const SESSION_TTL = 7 * 24 * 60 * 60;  
 
 // The Staff role IS the Administrator role.
 const STAFF_ROLE_ID = "1520791006180806807";
