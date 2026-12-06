@@ -2,6 +2,7 @@ name = "d3coy-verify"
 main = "src/index.js"
 compatibility_date = "2026-11-29"
 workers_dev = true
+account_id = "9726fb4611c4a1091e0c619df0f96caf"
 
 [[d1_databases]]
 binding = "DB"
