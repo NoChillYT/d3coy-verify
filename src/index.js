@@ -1522,26 +1522,43 @@ export default {
 }
 
       if (
-        path === "/admin-dashboard" ||
-        path === "/admins.html" ||
-        path === "/admin.html"
-      ) {
-        const auth = await requireAdmin(request, env);
+  path === "/admin-dashboard" ||
+  path === "/admins.html" ||
+  path === "/admin.html"
+) {
+  const auth = await requireAdmin(request, env);
 
-        if (auth.response) {
-          return Response.redirect(
-            new URL("/api/auth/login", request.url),
-            302
-          );
+  if (auth.response) {
+    if (auth.response.status === 401) {
+      return Response.redirect(
+        new URL("/api/auth/login", request.url),
+        302
+      );
+    }
+
+    if (auth.response.status === 403) {
+      return new Response(
+        "Access denied. Your Discord account does not have the required Staff role.",
+        {
+          status: 403,
+          headers: {
+            "Content-Type": "text/plain; charset=utf-8",
+            "Cache-Control": "no-store"
+          }
         }
+      );
+    }
 
-        return env.ASSETS.fetch(
-          new Request(
-            new URL("/admins.html", request.url),
-            request
-          )
-        );
-      }
+    return auth.response;
+  }
+
+  return env.ASSETS.fetch(
+    new Request(
+      new URL("/admins.html", request.url),
+      request
+    )
+  );
+}
 
       if (
         path === "/verify-dashboard" ||
