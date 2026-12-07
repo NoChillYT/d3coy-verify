@@ -1,63 +1,1231 @@
+
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Chilly Administration · Tools</title><link rel="stylesheet" href="/style.css">  
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Chilly Administration · Tools</title>
+<link rel="stylesheet" href="/style.css">
+
 <style>
-.tabs{display:flex;flex-wrap:wrap;gap:8px;margin:20px 0}.tab{background:#10243a;color:#edf7ff;border:1px solid #1c344c;padding:10px 14px;border-radius:7px;cursor:pointer}.tab.active{background:#55d6ff;color:#04111d}.tool-pane{display:none}.tool-pane.active{display:block}.tool-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px}.tool-card{border:1px solid #1c344c;border-radius:9px;padding:15px;margin:12px 0;background:#ffffff08}.tool-card input,.tool-card textarea,.tool-card select{width:100%;max-width:none;background:#061321;color:#edf7ff;border:1px solid #1c344c;border-radius:6px;padding:10px;margin:6px 0 12px;font:inherit}.tool-card textarea{min-height:80px}.tool-card button{margin:4px}.question{border-top:1px solid #1c344c;padding-top:10px;margin-top:10px}.muted{color:#91a6bc;font-size:13px}.item-actions{display:flex;gap:8px;flex-wrap:wrap}.status{white-space:pre-wrap;color:#55d6ff}.answer{white-space:pre-wrap;overflow-wrap:anywhere}
-</style></head>
-<body><main class="shell">
-<nav><a class="brand" href="/admin-dashboard"><span class="mark">C</span><span>CHILLY <b>ADMIN TOOLS</b></span></a><a class="navlink" href="/api/auth/logout">Sign out</a></nav>
-<section class="hero wide"><div class="eyebrow">ADMINISTRATOR WORKSPACE</div><h1>Community <span>tools.</span></h1>
-<p>Build Discord forms, review member submissions, manage webhooks, and create reusable embeds.</p>
+.tabs {
+  display:flex;
+  flex-wrap:wrap;
+  gap:8px;
+  margin:20px 0;
+}
+
+.tab {
+  background:#10243a;
+  color:#edf7ff;
+  border:1px solid #1c344c;
+  padding:10px 14px;
+  border-radius:7px;
+  cursor:pointer;
+}
+
+.tab.active {
+  background:#55d6ff;
+  color:#04111d;
+}
+
+.tool-pane { display:none; }
+.tool-pane.active { display:block; }
+
+.tool-grid {
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:14px;
+}
+
+.tool-card {
+  border:1px solid #1c344c;
+  border-radius:9px;
+  padding:15px;
+  margin:12px 0;
+  background:#ffffff08;
+}
+
+.tool-card input,
+.tool-card textarea,
+.tool-card select {
+  width:100%;
+  max-width:none;
+  background:#061321;
+  color:#edf7ff;
+  border:1px solid #1c344c;
+  border-radius:6px;
+  padding:10px;
+  margin:6px 0 12px;
+  font:inherit;
+}
+
+.tool-card textarea { min-height:80px; }
+.tool-card button { margin:4px; }
+
+.question {
+  border-top:1px solid #1c344c;
+  padding-top:10px;
+  margin-top:10px;
+}
+
+.muted {
+  color:#91a6bc;
+  font-size:13px;
+}
+
+.item-actions {
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+}
+
+.status {
+  white-space:pre-wrap;
+  color:#55d6ff;
+}
+
+.answer {
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+.refresh-panel {
+  border:1px solid #24516b;
+  border-radius:12px;
+  padding:20px;
+  margin:20px 0;
+  background:linear-gradient(135deg,#10243a,#071523);
+}
+
+.refresh-panel h2 {
+  margin-top:8px;
+}
+
+.refresh-button {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  gap:9px;
+  background:#55d6ff;
+  color:#04111d;
+  border:0;
+  border-radius:8px;
+  padding:13px 20px;
+  font-weight:800;
+  font-size:15px;
+  cursor:pointer;
+  margin-top:12px;
+}
+
+.refresh-button:hover {
+  filter:brightness(1.1);
+}
+
+.refresh-button:disabled {
+  opacity:.55;
+  cursor:not-allowed;
+}
+
+.refresh-status {
+  margin-top:12px;
+  font-size:14px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
+
+.refresh-status.error { color:#ff7777; }
+.refresh-status.success { color:#6ce6a0; }
+
+</style>
+</head>
+
+<body>
+<main class="shell">
+
+<nav>
+  <a class="brand" href="/admin-dashboard">
+    <span class="mark">C</span>
+    <span>CHILLY <b>ADMIN TOOLS</b></span>
+  </a>
+  <a class="navlink" href="/api/auth/logout">Sign out</a>
+</nav>
+
+<section class="hero wide">
+
+<div class="eyebrow">ADMINISTRATOR WORKSPACE</div>
+
+<h1>Community <span>tools.</span></h1>
+
+<p>
+Build Discord forms, review member submissions,
+manage webhooks, create reusable embeds,
+and refresh the bot deployment.
+</p>
+
+<!-- REFRESH BOT -->
+<section class="refresh-panel">
+
+  <div class="eyebrow">BOT MANAGEMENT</div>
+
+  <h2>Refresh Discord Bot</h2>
+
+  <p class="muted">
+    Trigger a fresh deployment of the Chilly Bot and website
+    through the GitHub Actions deployment workflow.
+  </p>
+
+  <button
+    type="button"
+    class="refresh-button"
+    id="refresh-bot-button"
+  >
+    ↻ Refresh Bot
+  </button>
+
+  <p
+    id="refresh-bot-status"
+    class="refresh-status"
+    role="status"
+    aria-live="polite"
+  ></p>
+
+</section>
+
+<!-- NAVIGATION TABS -->
 <div class="tabs">
-<button class="tab active" data-tab="forms">Forms</button><button class="tab" data-tab="submissions">Submissions</button><button class="tab" data-tab="webhooks">Webhooks</button><button class="tab" data-tab="embeds">Embed Studio</button>
+
+<button class="tab active" data-tab="forms">Forms</button>
+
+<button class="tab" data-tab="submissions">Submissions</button>
+
+<button class="tab" data-tab="webhooks">Webhooks</button>
+
+<button class="tab" data-tab="embeds">Embed Studio</button>
+
 </div>
+
 <p id="notice" class="notice" role="status" hidden></p>
+
+<!-- FORMS -->
 <section class="tool-pane active" id="pane-forms">
-<div class="panel"><h2>Discord Form Builder</h2><p class="muted">Members open the published button in Discord and submit through a Discord modal. Each form supports up to five questions in one modal.</p>
+
+<div class="panel">
+
+<h2>Discord Form Builder</h2>
+
+<p class="muted">
+Members open the published button in Discord and submit
+through a Discord modal. Each form supports up to five
+questions in one modal.
+</p>
+
 <form id="form-builder" class="tool-card">
-<label>Form title<input name="title" maxlength="100" required placeholder="Staff application"></label>
-<label>Description<textarea name="description" maxlength="1000" placeholder="Tell members what this form is for."></textarea></label>
+
+<label>
+Form title
+<input
+  name="title"
+  maxlength="100"
+  required
+  placeholder="Staff application"
+>
+</label>
+
+<label>
+Description
+<textarea
+  name="description"
+  maxlength="1000"
+  placeholder="Tell members what this form is for."
+></textarea>
+</label>
+
 <div id="questions"></div>
-<button type="button" class="button secondary" id="add-question">Add question</button>
-<label>Discord channel ID for publishing<input name="channel_id" required pattern="[0-9]{17,20}" placeholder="Channel ID"></label>
-<button class="button primary">Create and publish form</button>
-</form></div>
-<div class="panel"><h2>Existing Forms</h2><button class="button secondary" id="refresh-forms">Refresh</button><div id="forms-list">Loading…</div></div>
+
+<button
+  type="button"
+  class="button secondary"
+  id="add-question"
+>
+Add question
+</button>
+
+<label>
+Discord channel ID for publishing
+<input
+  name="channel_id"
+  required
+  pattern="[0-9]{17,20}"
+  placeholder="Channel ID"
+>
+</label>
+
+<button class="button primary">
+Create and publish form
+</button>
+
+</form>
+</div>
+
+<div class="panel">
+
+<h2>Existing Forms</h2>
+
+<button class="button secondary" id="refresh-forms">
+Refresh
+</button>
+
+<div id="forms-list">Loading…</div>
+
+</div>
 </section>
-<section class="tool-pane" id="pane-submissions"><div class="panel"><h2>Form Submissions</h2><button class="button secondary" id="refresh-submissions">Refresh</button><div id="submissions-list">Loading…</div></div></section>
+
+<!-- SUBMISSIONS -->
+<section class="tool-pane" id="pane-submissions">
+
+<div class="panel">
+
+<h2>Form Submissions</h2>
+
+<button class="button secondary" id="refresh-submissions">
+Refresh
+</button>
+
+<div id="submissions-list">Loading…</div>
+
+</div>
+</section>
+
+<!-- WEBHOOKS -->
 <section class="tool-pane" id="pane-webhooks">
-<div class="panel"><h2>Add Discord Webhook</h2><p class="muted">Webhook URLs are encrypted before storage and never displayed again after saving. Set the WEBHOOK_ENCRYPTION_KEY Worker secret first.</p>
-<form id="webhook-add" class="tool-card"><label>Display name<input name="name" required maxlength="80" placeholder="Announcements"></label><label>Webhook URL<input name="url" required type="url" placeholder="https://discord.com/api/webhooks/..."></label><button class="button primary">Save webhook</button></form></div>
-<div class="panel"><h2>Managed Webhooks</h2><button class="button secondary" id="refresh-webhooks">Refresh</button><div id="webhooks-list">Loading…</div></div>
+
+<div class="panel">
+
+<h2>Add Discord Webhook</h2>
+
+<p class="muted">
+Webhook URLs are encrypted before storage and never
+displayed again after saving. Set the WEBHOOK_ENCRYPTION_KEY
+Worker secret first.
+</p>
+
+<form id="webhook-add" class="tool-card">
+
+<label>
+Display name
+<input
+  name="name"
+  required
+  maxlength="80"
+  placeholder="Announcements"
+>
+</label>
+
+<label>
+Webhook URL
+<input
+  name="url"
+  required
+  type="url"
+  placeholder="https://discord.com/api/webhooks/..."
+>
+</label>
+
+<button class="button primary">
+Save webhook
+</button>
+
+</form>
+</div>
+
+<div class="panel">
+
+<h2>Managed Webhooks</h2>
+
+<button class="button secondary" id="refresh-webhooks">
+Refresh
+</button>
+
+<div id="webhooks-list">Loading…</div>
+
+</div>
 </section>
+
+<!-- EMBED STUDIO -->
 <section class="tool-pane" id="pane-embeds">
-<div class="panel"><h2>Embed Studio</h2><p class="muted">Create a reusable Discord embed and send it to a channel. Keep Discord embed limits in mind.</p>
-<form id="embed-builder" class="tool-card"><label>Saved embed name<input name="name" required maxlength="80" placeholder="Server announcement"></label><label>Message content<textarea name="content" maxlength="2000" placeholder="Optional message text"></textarea></label><label>Embed title<input name="title" maxlength="256" placeholder="Announcement"></label><label>Description<textarea name="description" maxlength="4000" placeholder="Embed description"></textarea></label><label>Color (hex)<input name="color" value="#55d6ff" pattern="#[0-9a-fA-F]{6}"></label><label>Send to channel ID<input name="channel_id" required pattern="[0-9]{17,20}" placeholder="Channel ID"></label><button class="button primary">Save and send embed</button></form>
-<div class="tool-card"><h3>Preview</h3><div id="embed-preview" class="panel"><strong id="preview-title">Announcement</strong><p id="preview-description">Embed description preview</p></div></div></div>
-<div class="panel"><h2>Saved Embeds</h2><button class="button secondary" id="refresh-embeds">Refresh</button><div id="embeds-list">Loading…</div></div>
+
+<div class="panel">
+
+<h2>Embed Studio</h2>
+
+<p class="muted">
+Create a reusable Discord embed and send it to a channel.
+Keep Discord embed limits in mind.
+</p>
+
+<form id="embed-builder" class="tool-card">
+
+<label>
+Saved embed name
+<input
+  name="name"
+  required
+  maxlength="80"
+  placeholder="Server announcement"
+>
+</label>
+
+<label>
+Message content
+<textarea
+  name="content"
+  maxlength="2000"
+  placeholder="Optional message text"
+></textarea>
+</label>
+
+<label>
+Embed title
+<input
+  name="title"
+  maxlength="256"
+  placeholder="Announcement"
+>
+</label>
+
+<label>
+Description
+<textarea
+  name="description"
+  maxlength="4000"
+  placeholder="Embed description"
+></textarea>
+</label>
+
+<label>
+Color (hex)
+<input
+  name="color"
+  value="#55d6ff"
+  pattern="#[0-9a-fA-F]{6}"
+>
+</label>
+
+<label>
+Send to channel ID
+<input
+  name="channel_id"
+  required
+  pattern="[0-9]{17,20}"
+  placeholder="Channel ID"
+>
+</label>
+
+<button class="button primary">
+Save and send embed
+</button>
+
+</form>
+
+<div class="tool-card">
+
+<h3>Preview</h3>
+
+<div id="embed-preview" class="panel">
+
+<strong id="preview-title">Announcement</strong>
+
+<p id="preview-description">
+Embed description preview
+</p>
+
+</div>
+</div>
+</div>
+
+<div class="panel">
+
+<h2>Saved Embeds</h2>
+
+<button class="button secondary" id="refresh-embeds">
+Refresh
+</button>
+
+<div id="embeds-list">Loading…</div>
+
+</div>
 </section>
-<p><a href="/admin-dashboard">← Back to administrator dashboard</a></p>
-</section></main>
+
+<p>
+<a href="/admin-dashboard">
+← Back to administrator dashboard
+</a>
+</p>
+
+</section>
+</main>
+
 <script>
 "use strict";
-const $=id=>document.getElementById(id);
-const note=m=>{$("notice").hidden=false;$("notice").textContent=m;};
-async function api(path,options={}){const r=await fetch(path,{credentials:"same-origin",cache:"no-store",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Request failed");return d;}
-document.querySelectorAll("[data-tab]").forEach(b=>b.addEventListener("click",()=>{document.querySelectorAll(".tab").forEach(x=>x.classList.toggle("active",x===b));document.querySelectorAll(".tool-pane").forEach(x=>x.classList.toggle("active",x.id==="pane-"+b.dataset.tab));}));
-let qcount=0;
-function addQuestion(){if(qcount>=5){note("Discord modals support up to five questions here.");return;}qcount++;const d=document.createElement("div");d.className="question";d.innerHTML=`<label>Question ${qcount}<input class="q-label" maxlength="45" required placeholder="Your question"></label><label>Answer type<select class="q-type"><option value="short">Short answer</option><option value="paragraph">Paragraph</option></select></label><label>Allowed answers (optional, comma-separated)<input class="q-options" placeholder="Yes, No"></label><label><input class="q-required" type="checkbox" checked style="width:auto;display:inline"> Required</label>`;$("questions").append(d);}
-addQuestion();$("add-question").onclick=addQuestion;
-$("form-builder").onsubmit=async e=>{e.preventDefault();try{const f=new FormData(e.target);const questions=[...document.querySelectorAll(".question")].map(x=>({label:x.querySelector(".q-label").value,type:x.querySelector(".q-type").value,options:x.querySelector(".q-options").value.split(",").map(s=>s.trim()).filter(Boolean),required:x.querySelector(".q-required").checked}));const made=await api("/api/admin/forms",{method:"POST",body:JSON.stringify({title:f.get("title"),description:f.get("description"),questions})});await api(`/api/admin/forms/${made.id}/publish`,{method:"POST",body:JSON.stringify({channel_id:f.get("channel_id")})});note("Form created and published to Discord.");e.target.reset();$("questions").replaceChildren();qcount=0;addQuestion();loadForms();}catch(err){note(err.message);}};
-async function loadForms(){try{const d=await api("/api/admin/forms");$("forms-list").replaceChildren();if(!d.forms.length){$("forms-list").textContent="No forms yet.";return;}for(const f of d.forms){const el=document.createElement("div");el.className="tool-card";const title=document.createElement("strong");title.textContent=`#${f.id} · ${f.title} · ${f.status}`;const b=document.createElement("button");b.className="button secondary";b.textContent=f.status==="published"?"Close form":"Reopen form";b.onclick=async()=>{try{await api(`/api/admin/forms/${f.id}`,{method:"PATCH",body:JSON.stringify({status:f.status==="published"?"closed":"published"})});loadForms();}catch(e){note(e.message);}};el.append(title,b);$("forms-list").append(el);}}catch(e){$("forms-list").textContent=e.message;}}
-async function loadSubmissions(){try{const d=await api("/api/admin/submissions");$("submissions-list").replaceChildren();if(!d.submissions.length){$("submissions-list").textContent="No submissions yet.";return;}for(const s of d.submissions){const el=document.createElement("div");el.className="tool-card";const h=document.createElement("h3");h.textContent=`#${s.id} · ${s.form_title} · ${s.discord_username} (${s.discord_id})`;const body=document.createElement("pre");body.className="answer";body.textContent=s.answers.map(a=>`${a.question}\n${a.answer}`).join("\n\n");const status=document.createElement("p");status.textContent=`Status: ${s.status}${s.review_note?" · "+s.review_note:""}`;const noteInput=document.createElement("input");noteInput.placeholder="Review note";const actions=document.createElement("div");actions.className="item-actions";for(const state of ["approved","rejected","pending"]){const b=document.createElement("button");b.className="button secondary";b.textContent=state;b.onclick=async()=>{try{await api(`/api/admin/submissions/${s.id}/review`,{method:"POST",body:JSON.stringify({status:state,note:noteInput.value})});note("Submission #"+s.id+" updated.");loadSubmissions();}catch(e){note(e.message);}};actions.append(b);}el.append(h,body,status,noteInput,actions);$("submissions-list").append(el);}}catch(e){$("submissions-list").textContent=e.message;}}
-$("webhook-add").onsubmit=async e=>{e.preventDefault();try{const f=new FormData(e.target);await api("/api/admin/webhooks",{method:"POST",body:JSON.stringify({name:f.get("name"),url:f.get("url")})});note("Webhook saved securely.");e.target.reset();loadWebhooks();}catch(err){note(err.message);}};
-async function loadWebhooks(){try{const d=await api("/api/admin/webhooks");$("webhooks-list").replaceChildren();if(!d.webhooks.length){$("webhooks-list").textContent="No webhooks saved.";return;}for(const w of d.webhooks){const el=document.createElement("div");el.className="tool-card";const title=document.createElement("h3");title.textContent=`${w.name} · ${w.enabled?"Enabled":"Disabled"}`;const rename=document.createElement("input");rename.value=w.name;rename.placeholder="Webhook name";const avatar=document.createElement("input");avatar.type="file";avatar.accept="image/png,image/jpeg,image/gif,image/webp";const url=document.createElement("input");url.placeholder="Replacement webhook URL (optional)";const message=document.createElement("textarea");message.placeholder="Message to send through this webhook";const actions=document.createElement("div");actions.className="item-actions";const btn=(label,fn)=>{const b=document.createElement("button");b.className="button secondary";b.textContent=label;b.onclick=fn;actions.append(b);};btn("Update name/avatar",async()=>{try{let av="";if(avatar.files[0]){const file=avatar.files[0];if(file.size>256000)throw Error("Avatar must be 256 KB or smaller.");av=await new Promise((res,rej)=>{const fr=new FileReader();fr.onload=()=>res(fr.result);fr.onerror=rej;fr.readAsDataURL(file);});}await api(`/api/admin/webhooks/${w.id}`,{method:"PATCH",body:JSON.stringify({name:rename.value,avatar:av||undefined,url:url.value||undefined})});note("Webhook updated.");loadWebhooks();}catch(e){note(e.message);}});btn(w.enabled?"Disable":"Enable",async()=>{await api(`/api/admin/webhooks/${w.id}`,{method:"PATCH",body:JSON.stringify({enabled:!w.enabled})});loadWebhooks();});btn("Test",async()=>{try{await api(`/api/admin/webhooks/${w.id}/test`,{method:"POST",body:"{}"});note("Webhook test sent.");}catch(e){note(e.message);}});btn("Send message",async()=>{try{await api(`/api/admin/webhooks/${w.id}/send`,{method:"POST",body:JSON.stringify({content:message.value})});note("Webhook message sent.");message.value="";}catch(e){note(e.message);}});btn("Delete",async()=>{if(!confirm("Delete this saved webhook?"))return;await api(`/api/admin/webhooks/${w.id}/delete`,{method:"POST",body:"{}"});loadWebhooks();});el.append(title,rename,avatar,url,message,actions);$("webhooks-list").append(el);}}catch(e){$("webhooks-list").textContent=e.message;}}
-function preview(){const f=new FormData($("embed-builder"));$("preview-title").textContent=f.get("title")||"Announcement";$("preview-description").textContent=f.get("description")||"Embed description preview";}
-$("embed-builder").addEventListener("input",preview);
-$("embed-builder").onsubmit=async e=>{e.preventDefault();try{const f=new FormData(e.target);const hex=(f.get("color")||"#55d6ff").replace("#","");const payload={content:f.get("content"),embeds:[{title:f.get("title")||"Announcement",description:f.get("description")||"",color:parseInt(hex,16)}]};const saved=await api("/api/admin/embeds",{method:"POST",body:JSON.stringify({name:f.get("name"),payload})});await api(`/api/admin/embeds/${saved.id}/send`,{method:"POST",body:JSON.stringify({channel_id:f.get("channel_id")})});note("Embed saved and sent.");loadEmbeds();}catch(err){note(err.message);}};
-async function loadEmbeds(){try{const d=await api("/api/admin/embeds");$("embeds-list").replaceChildren();if(!d.embeds.length){$("embeds-list").textContent="No saved embeds.";return;}for(const e of d.embeds){const el=document.createElement("div");el.className="tool-card";const t=document.createElement("strong");t.textContent=`#${e.id} · ${e.name}`;const p=document.createElement("pre");p.className="answer";p.textContent=JSON.stringify(e.payload,null,2);const b=document.createElement("button");b.className="button danger";b.textContent="Delete";b.onclick=async()=>{if(confirm("Delete saved embed?")){await api(`/api/admin/embeds/${e.id}`,{method:"DELETE"});loadEmbeds();}};el.append(t,p,b);$("embeds-list").append(el);}}catch(e){$("embeds-list").textContent=e.message;}}
-$("refresh-forms").onclick=loadForms;$("refresh-submissions").onclick=loadSubmissions;$("refresh-webhooks").onclick=loadWebhooks;$("refresh-embeds").onclick=loadEmbeds;
-Promise.all([loadForms(),loadSubmissions(),loadWebhooks(),loadEmbeds()]);
-</script></body></html>
+
+const $ = id => document.getElementById(id);
+
+const note = message => {
+  $("notice").hidden = false;
+  $("notice").textContent = message;
+};
+
+// API HELPER
+async function api(path, options = {}) {
+
+  const response = await fetch(path, {
+    credentials: "same-origin",
+    cache: "no-store",
+    ...options,
+    headers: {
+      "Content-Type": "application/json",
+      ...(options.headers || {})
+    }
+  });
+
+  const data = await response.json().catch(() => ({}));
+
+  if (!response.ok) {
+    throw Error(data.error || "Request failed");
+  }
+
+  return data;
+}
+
+// NAVIGATION TABS
+document.querySelectorAll("[data-tab]").forEach(button => {
+
+  button.addEventListener("click", () => {
+
+    document.querySelectorAll(".tab").forEach(item => {
+      item.classList.toggle("active", item === button);
+    });
+
+    document.querySelectorAll(".tool-pane").forEach(pane => {
+      pane.classList.toggle(
+        "active",
+        pane.id === "pane-" + button.dataset.tab
+      );
+    });
+
+  });
+
+});
+
+// ==================================================
+// REFRESH BOT
+// ==================================================
+
+const refreshBotButton = $("refresh-bot-button");
+const refreshBotStatus = $("refresh-bot-status");
+
+refreshBotButton.addEventListener("click", async () => {
+
+  const confirmed = confirm(
+    "Are you sure you want to deploy the latest Chilly Bot and website code?"
+  );
+
+  if (!confirmed) return;
+
+  refreshBotButton.disabled = true;
+  refreshBotButton.textContent = "Refreshing...";
+
+  refreshBotStatus.className = "refresh-status";
+  refreshBotStatus.textContent =
+    "Contacting GitHub Actions...";
+
+  try {
+
+    const result = await api("/api/admin/refresh-bot", {
+      method: "POST",
+      body: JSON.stringify({})
+    });
+
+    refreshBotStatus.className =
+      "refresh-status success";
+
+    refreshBotStatus.textContent =
+      result.message ||
+      "Deployment workflow successfully queued.";
+
+    refreshBotButton.textContent = "Refresh Bot";
+
+  } catch (error) {
+
+    refreshBotStatus.className =
+      "refresh-status error";
+
+    refreshBotStatus.textContent =
+      "Refresh failed: " + error.message;
+
+    refreshBotButton.textContent = "Try Again";
+
+  } finally {
+
+    refreshBotButton.disabled = false;
+
+  }
+
+});
+
+// ==================================================
+// DISCORD FORM BUILDER
+// ==================================================
+
+let qcount = 0;
+
+function addQuestion() {
+
+  if (qcount >= 5) {
+    note("Discord modals support up to five questions here.");
+    return;
+  }
+
+  qcount++;
+
+  const div = document.createElement("div");
+  div.className = "question";
+
+  div.innerHTML = `
+    <label>
+      Question ${qcount}
+      <input
+        class="q-label"
+        maxlength="45"
+        required
+        placeholder="Your question"
+      >
+    </label>
+
+    <label>
+      Answer type
+      <select class="q-type">
+        <option value="short">Short answer</option>
+        <option value="paragraph">Paragraph</option>
+      </select>
+    </label>
+
+    <label>
+      Allowed answers (optional, comma-separated)
+      <input class="q-options" placeholder="Yes, No">
+    </label>
+
+    <label>
+      <input
+        class="q-required"
+        type="checkbox"
+        checked
+        style="width:auto;display:inline"
+      >
+      Required
+    </label>
+  `;
+
+  $("questions").append(div);
+}
+
+addQuestion();
+
+$("add-question").onclick = addQuestion;
+
+$("form-builder").onsubmit = async event => {
+
+  event.preventDefault();
+
+  try {
+
+    const form = new FormData(event.target);
+
+    const questions = [
+      ...document.querySelectorAll(".question")
+    ].map(item => ({
+      label: item.querySelector(".q-label").value,
+      type: item.querySelector(".q-type").value,
+      options: item.querySelector(".q-options")
+        .value.split(",")
+        .map(value => value.trim())
+        .filter(Boolean),
+      required: item.querySelector(".q-required").checked
+    }));
+
+    const made = await api("/api/admin/forms", {
+      method: "POST",
+      body: JSON.stringify({
+        title: form.get("title"),
+        description: form.get("description"),
+        questions
+      })
+    });
+
+    await api(`/api/admin/forms/${made.id}/publish`, {
+      method: "POST",
+      body: JSON.stringify({
+        channel_id: form.get("channel_id")
+      })
+    });
+
+    note("Form created and published to Discord.");
+
+    event.target.reset();
+    $("questions").replaceChildren();
+
+    qcount = 0;
+    addQuestion();
+
+    loadForms();
+
+  } catch (error) {
+    note(error.message);
+  }
+};
+
+// LOAD FORMS
+async function loadForms() {
+
+  try {
+
+    const data = await api("/api/admin/forms");
+
+    $("forms-list").replaceChildren();
+
+    if (!data.forms.length) {
+      $("forms-list").textContent = "No forms yet.";
+      return;
+    }
+
+    for (const form of data.forms) {
+
+      const element = document.createElement("div");
+      element.className = "tool-card";
+
+      const title = document.createElement("strong");
+
+      title.textContent =
+        `#${form.id} · ${form.title} · ${form.status}`;
+
+      const button = document.createElement("button");
+
+      button.className = "button secondary";
+
+      button.textContent =
+        form.status === "published"
+          ? "Close form"
+          : "Reopen form";
+
+      button.onclick = async () => {
+
+        try {
+
+          await api(`/api/admin/forms/${form.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              status: form.status === "published"
+                ? "closed"
+                : "published"
+            })
+          });
+
+          loadForms();
+
+        } catch (error) {
+          note(error.message);
+        }
+
+      };
+
+      element.append(title, button);
+      $("forms-list").append(element);
+
+    }
+
+  } catch (error) {
+    $("forms-list").textContent = error.message;
+  }
+
+}
+
+// ==================================================
+// SUBMISSIONS
+// ==================================================
+
+async function loadSubmissions() {
+
+  try {
+
+    const data = await api("/api/admin/submissions");
+
+    $("submissions-list").replaceChildren();
+
+    if (!data.submissions.length) {
+      $("submissions-list").textContent = "No submissions yet.";
+      return;
+    }
+
+    for (const submission of data.submissions) {
+
+      const element = document.createElement("div");
+      element.className = "tool-card";
+
+      const heading = document.createElement("h3");
+
+      heading.textContent =
+        `#${submission.id} · ${submission.form_title} · ${submission.discord_username} (${submission.discord_id})`;
+
+      const body = document.createElement("pre");
+      body.className = "answer";
+
+      body.textContent = submission.answers
+        .map(answer =>
+          `${answer.question}\n${answer.answer}`
+        )
+        .join("\n\n");
+
+      const status = document.createElement("p");
+
+      status.textContent =
+        `Status: ${submission.status}` +
+        (submission.review_note
+          ? " · " + submission.review_note
+          : "");
+
+      const noteInput = document.createElement("input");
+      noteInput.placeholder = "Review note";
+
+      const actions = document.createElement("div");
+      actions.className = "item-actions";
+
+      for (const state of ["approved", "rejected", "pending"]) {
+
+        const button = document.createElement("button");
+
+        button.className = "button secondary";
+        button.textContent = state;
+
+        button.onclick = async () => {
+
+          try {
+
+            await api(
+              `/api/admin/submissions/${submission.id}/review`,
+              {
+                method: "POST",
+                body: JSON.stringify({
+                  status: state,
+                  note: noteInput.value
+                })
+              }
+            );
+
+            note("Submission #" + submission.id + " updated.");
+
+            loadSubmissions();
+
+          } catch (error) {
+            note(error.message);
+          }
+
+        };
+
+        actions.append(button);
+
+      }
+
+      element.append(
+        heading,
+        body,
+        status,
+        noteInput,
+        actions
+      );
+
+      $("submissions-list").append(element);
+
+    }
+
+  } catch (error) {
+    $("submissions-list").textContent = error.message;
+  }
+
+}
+
+// ==================================================
+// WEBHOOKS
+// ==================================================
+
+$("webhook-add").onsubmit = async event => {
+
+  event.preventDefault();
+
+  try {
+
+    const form = new FormData(event.target);
+
+    await api("/api/admin/webhooks", {
+      method: "POST",
+      body: JSON.stringify({
+        name: form.get("name"),
+        url: form.get("url")
+      })
+    });
+
+    note("Webhook saved securely.");
+
+    event.target.reset();
+
+    loadWebhooks();
+
+  } catch (error) {
+    note(error.message);
+  }
+
+};
+
+async function loadWebhooks() {
+
+  try {
+
+    const data = await api("/api/admin/webhooks");
+
+    $("webhooks-list").replaceChildren();
+
+    if (!data.webhooks.length) {
+      $("webhooks-list").textContent = "No webhooks saved.";
+      return;
+    }
+
+    for (const webhook of data.webhooks) {
+
+      const element = document.createElement("div");
+      element.className = "tool-card";
+
+      const title = document.createElement("h3");
+
+      title.textContent =
+        `${webhook.name} · ${webhook.enabled ? "Enabled" : "Disabled"}`;
+
+      const rename = document.createElement("input");
+      rename.value = webhook.name;
+      rename.placeholder = "Webhook name";
+
+      const avatar = document.createElement("input");
+      avatar.type = "file";
+      avatar.accept = "image/png,image/jpeg,image/gif,image/webp";
+
+      const url = document.createElement("input");
+      url.placeholder = "Replacement webhook URL (optional)";
+
+      const message = document.createElement("textarea");
+      message.placeholder = "Message to send through this webhook";
+
+      const actions = document.createElement("div");
+      actions.className = "item-actions";
+
+      const addButton = (label, callback) => {
+
+        const button = document.createElement("button");
+
+        button.className = "button secondary";
+        button.textContent = label;
+        button.onclick = callback;
+
+        actions.append(button);
+
+      };
+
+      addButton("Update name/avatar", async () => {
+
+        try {
+
+          let avatarData = "";
+
+          if (avatar.files[0]) {
+
+            const file = avatar.files[0];
+
+            if (file.size > 256000) {
+              throw Error("Avatar must be 256 KB or smaller.");
+            }
+
+            avatarData = await new Promise((resolve, reject) => {
+
+              const reader = new FileReader();
+
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = reject;
+
+              reader.readAsDataURL(file);
+
+            });
+
+          }
+
+          await api(`/api/admin/webhooks/${webhook.id}`, {
+            method: "PATCH",
+            body: JSON.stringify({
+              name: rename.value,
+              avatar: avatarData || undefined,
+              url: url.value || undefined
+            })
+          });
+
+          note("Webhook updated.");
+
+          loadWebhooks();
+
+        } catch (error) {
+          note(error.message);
+        }
+
+      });
+
+      addButton(
+        webhook.enabled ? "Disable" : "Enable",
+        async () => {
+
+          try {
+
+            await api(`/api/admin/webhooks/${webhook.id}`, {
+              method: "PATCH",
+              body: JSON.stringify({
+                enabled: !webhook.enabled
+              })
+            });
+
+            loadWebhooks();
+
+          } catch (error) {
+            note(error.message);
+          }
+
+        }
+      );
+
+      addButton("Test", async () => {
+
+        try {
+
+          await api(`/api/admin/webhooks/${webhook.id}/test`, {
+            method: "POST",
+            body: "{}"
+          });
+
+          note("Webhook test sent.");
+
+        } catch (error) {
+          note(error.message);
+        }
+
+      });
+
+      addButton("Send message", async () => {
+
+        try {
+
+          await api(`/api/admin/webhooks/${webhook.id}/send`, {
+            method: "POST",
+            body: JSON.stringify({
+              content: message.value
+            })
+          });
+
+          note("Webhook message sent.");
+
+          message.value = "";
+
+        } catch (error) {
+          note(error.message);
+        }
+
+      });
+
+      addButton("Delete", async () => {
+
+        if (!confirm("Delete this saved webhook?")) return;
+
+        try {
+
+          await api(`/api/admin/webhooks/${webhook.id}/delete`, {
+            method: "POST",
+            body: "{}"
+          });
+
+          loadWebhooks();
+
+        } catch (error) {
+          note(error.message);
+        }
+
+      });
+
+      element.append(
+        title,
+        rename,
+        avatar,
+        url,
+        message,
+        actions
+      );
+
+      $("webhooks-list").append(element);
+
+    }
+
+  } catch (error) {
+    $("webhooks-list").textContent = error.message;
+  }
+
+}
+
+// ==================================================
+// EMBED STUDIO
+// ==================================================
+
+function preview() {
+
+  const form = new FormData($("embed-builder"));
+
+  $("preview-title").textContent =
+    form.get("title") || "Announcement";
+
+  $("preview-description").textContent =
+    form.get("description") || "Embed description preview";
+
+}
+
+$("embed-builder").addEventListener("input", preview);
+
+$("embed-builder").onsubmit = async event => {
+
+  event.preventDefault();
+
+  try {
+
+    const form = new FormData(event.target);
+
+    const hex = (form.get("color") || "#55d6ff")
+      .replace("#", "");
+
+    const payload = {
+      content: form.get("content"),
+      embeds: [{
+        title: form.get("title") || "Announcement",
+        description: form.get("description") || "",
+        color: parseInt(hex, 16)
+      }]
+    };
+
+    const saved = await api("/api/admin/embeds", {
+      method: "POST",
+      body: JSON.stringify({
+        name: form.get("name"),
+        payload
+      })
+    });
+
+    await api(`/api/admin/embeds/${saved.id}/send`, {
+      method: "POST",
+      body: JSON.stringify({
+        channel_id: form.get("channel_id")
+      })
+    });
+
+    note("Embed saved and sent.");
+
+    loadEmbeds();
+
+  } catch (error) {
+    note(error.message);
+  }
+
+};
+
+async function loadEmbeds() {
+
+  try {
+
+    const data = await api("/api/admin/embeds");
+
+    $("embeds-list").replaceChildren();
+
+    if (!data.embeds.length) {
+      $("embeds-list").textContent = "No saved embeds.";
+      return;
+    }
+
+    for (const embed of data.embeds) {
+
+      const element = document.createElement("div");
+      element.className = "tool-card";
+
+      const title = document.createElement("strong");
+
+      title.textContent =
+        `#${embed.id} · ${embed.name}`;
+
+      const body = document.createElement("pre");
+      body.className = "answer";
+
+      body.textContent =
+        JSON.stringify(embed.payload, null, 2);
+
+      const button = document.createElement("button");
+
+      button.className = "button danger";
+      button.textContent = "Delete";
+
+      button.onclick = async () => {
+
+        if (!confirm("Delete saved embed?")) return;
+
+        try {
+
+          await api(`/api/admin/embeds/${embed.id}`, {
+            method: "DELETE"
+          });
+
+          loadEmbeds();
+
+        } catch (error) {
+          note(error.message);
+        }
+
+      };
+
+      element.append(title, body, button);
+
+      $("embeds-list").append(element);
+
+    }
+
+  } catch (error) {
+    $("embeds-list").textContent = error.message;
+  }
+
+}
+
+// ==================================================
+// REFRESH BUTTONS
+// ==================================================
+
+$("refresh-forms").onclick = loadForms;
+$("refresh-submissions").onclick = loadSubmissions;
+$("refresh-webhooks").onclick = loadWebhooks;
+$("refresh-embeds").onclick = loadEmbeds;
+
+// INITIAL LOAD
+Promise.all([
+  loadForms(),
+  loadSubmissions(),
+  loadWebhooks(),
+  loadEmbeds()
+]);
+
+</script>
+</body>
+</html>
