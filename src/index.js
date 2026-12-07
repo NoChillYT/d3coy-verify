@@ -4,7 +4,7 @@
   `).bind(
     crypto.randomUUID(),
     user.id,
-    user.username,
+    user.username,    
     user.global_name || null,
     user.avatar || null
   ).run();
