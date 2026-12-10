@@ -1,4 +1,3 @@
-
 name: Refresh Chilly Bot
 
 on:
@@ -20,10 +19,9 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
 
       - name: Install dependencies
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: Deploy Cloudflare Worker
         run: npx wrangler deploy
