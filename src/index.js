@@ -1,184 +1,279 @@
-      global_name=excluded.global_name,
-      avatar=excluded.avatar,
-      updated_at=CURRENT_TIMESTAMP
-  `).bind(
-    crypto.randomUUID(),
-    user.id,
-    user.username,    
-    user.global_name || null,
-    user.avatar || null
-  ).run();
+import { handleAdministrationCommand } from "./administration.js";
+import { handleFeatureApi, handleFeatureInteraction } from "./features.js";
 
-  const payload = base64url(
-    new TextEncoder().encode(
-      JSON.stringify({
-        discordId: user.id,
-        iat: Date.now()
-      })
-    )
-  );
+const SESSION_COOKIE = "chilly_session";
+const STATE_COOKIE = "chilly_oauth_state";
+const SESSION_TTL = 7 * 24 * 60 * 60;
+const STAFF_ROLE_ID = "1520791006180806807";
+const ADMIN_ROLE_ID = STAFF_ROLE_ID;
+const SITE_URL = "https://d3coy-verify.bloxdionewyear.workers.dev/";
 
-  const headers = new Headers({
-    Location: new URL("/index.html", request.url).toString(),
-    "Cache-Control": "no-store"
-  });
+// -----------------------------------------------------------------------------
+// HELPERS
+// -----------------------------------------------------------------------------
 
-  headers.append(
-    "Set-Cookie",
-    setCookie(
-      SESSION_COOKIE,
-      payload + "." + await sign(payload, env.SESSION_SECRET),
-      SESSION_TTL
-    )
-  );
-
-  headers.append(
-    "Set-Cookie",
-    setCookie(STATE_COOKIE, "", 0)
-  );
-
-  return new Response(null, {
-    status: 302,
-    headers
+function json(data, status = 200, headers = {}) {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "x-content-type-options": "nosniff",
+      ...headers
+    }
   });
 }
 
-// -----------------------------------------------------------------------------
-// VERIFICATION
-// -----------------------------------------------------------------------------
-
-async function startVerification(request, env) {
-  const auth = await currentUser(request, env);
-
-  if (auth.response) return auth.response;
-
-  if (auth.user.verified) {
-    return json({
-      error: "This account is already verified."
-    }, 409);
-  }
-
-  const now = Math.floor(Date.now() / 1000);
-
-  await env.DB.prepare(
-    "UPDATE verification_codes SET used=1 WHERE discord_id=? AND used=0"
-  ).bind(auth.user.discord_id).run();
-
-  let code = makeCode();
-
-  for (let i = 0; i < 5; i++) {
-    try {
-      await env.DB.prepare(`
-        INSERT INTO verification_codes
-          (code, discord_id, bloxd_username, expires_at, used)
-        VALUES (?, ?, '', ?, 0)
-      `).bind(
-        code,
-        auth.user.discord_id,
-        now + 900
-      ).run();
-
-      return json({
-        ok: true,
-        code,
-        expiresAt: now + 900,
-        worldCommand: "!d3coy " + code
-      });
-
-    } catch (e) {
-      if (i === 4) throw e;
-      code = makeCode();
-    }
+function cookie(request, name) {
+  const raw = request.headers.get("Cookie") || "";
+  const item = raw.split(";").map(x => x.trim()).find(x => x.startsWith(name + "="));
+  if (!item) return null;
+  try {
+    return decodeURIComponent(item.slice(name.length + 1));
+  } catch {
+    return null;
   }
 }
 
-async function adminTestCode(request, env) {
-  const auth = await requireAdmin(request, env);
-
-  if (auth.response) return auth.response;
-
-  const now = Math.floor(Date.now() / 1000);
-  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-
-  // Do not invalidate the administrator's other verification codes.
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const bytes = crypto.getRandomValues(new Uint8Array(8));
-    const code = Array.from(
-      bytes,
-      b => alphabet[b % alphabet.length]
-    ).join("");
-
-    try {
-      await env.DB.prepare(`
-        INSERT INTO verification_codes
-          (code, discord_id, bloxd_username, expires_at, used)
-        VALUES (?, ?, '', ?, 0)
-      `).bind(
-        code,
-        auth.user.discord_id,
-        now + 900
-      ).run();
-
-      return json({
-        ok: true,
-        code,
-        expiresIn: "15 minutes",
-        command: "!d3coy " + code
-      });
-
-    } catch (error) {
-      if (attempt === 4) throw error;
-    }
-  }
-
-  return json({
-    error: "Could not generate test code."
-  }, 500);
+function setCookie(name, value, maxAge) {
+  return `${name}=${encodeURIComponent(value)}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${maxAge}`;
 }
 
-async function sendVerificationDM(discordId, env) {
-  if (!env.DISCORD_BOT_TOKEN) return false;
+function base64url(bytes) {
+  let s = "";
+  for (const b of bytes) {
+    s += String.fromCharCode(b);
+  }
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function decodeBase64url(value) {
+  const s = value.replace(/-/g, "+").replace(/_/g, "/");
+  return atob(s + "=".repeat((4 - s.length % 4) % 4));
+}
+
+async function sign(value, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  return base64url(
+    new Uint8Array(
+      await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(value))
+    )
+  );
+}
+
+async function safeEqual(a, b) {
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) {
+    diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  }
+  return diff === 0;
+}
+
+async function getSession(request, env) {
+  const raw = cookie(request, SESSION_COOKIE);
+  if (!raw || !env.SESSION_SECRET) return null;
+
+  const dot = raw.lastIndexOf(".");
+  if (dot < 1) return null;
+
+  const payload = raw.slice(0, dot);
+  const sig = raw.slice(dot + 1);
+
+  if (!await safeEqual(await sign(payload, env.SESSION_SECRET), sig)) {
+    return null;
+  }
 
   try {
-    const channelRes = await fetch(
-      "https://discord.com/api/v10/users/@me/channels",
-      {
-        method: "POST",
-        headers: {
-          Authorization: "Bot " + env.DISCORD_BOT_TOKEN,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          recipient_id: discordId
-        })
-      }
+    const session = JSON.parse(decodeBase64url(payload));
+    if (
+      !session.discordId ||
+      !Number.isFinite(session.iat) ||
+      Date.now() - session.iat > SESSION_TTL * 1000 ||
+      session.iat > Date.now() + 60000
+    ) {
+      return null;
+    }
+    return session;
+  } catch {
+    return null;
+  }
+}
+
+async function hasAdminRole(discordId, env, suppliedRoles = null) {
+  if (!discordId || !ADMIN_ROLE_ID) return false;
+
+  if (Array.isArray(suppliedRoles)) {
+    return suppliedRoles.includes(ADMIN_ROLE_ID);
+  }
+
+  if (!env.DISCORD_BOT_TOKEN || !env.DISCORD_GUILD_ID) {
+    console.error("Admin role check failed: missing bot token or guild ID.");
+    return false;
+  }
+
+  try {
+    const response = await fetch(
+      `https://discord.com/api/v10/guilds/${env.DISCORD_GUILD_ID}/members/${discordId}`,
+      { headers: { Authorization: `Bot ${env.DISCORD_BOT_TOKEN}` } }
     );
 
-    if (!channelRes.ok) return false;
+    if (!response.ok) {
+      console.error("Discord member role lookup failed:", response.status);
+      return false;
+    }
 
-    const channel = await channelRes.json();
-
-    const msg = await fetch(
-      `https://discord.com/api/v10/channels/${channel.id}/messages`,
-      {
-        method: "POST",
-        headers: {
-          Authorization: "Bot " + env.DISCORD_BOT_TOKEN,
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify({
-          content: "Your Bloxd account has been verified through Chilly Administration."
-        })
-      }
-    );
-
-    return msg.ok;
-
-  } catch (e) {
-    console.error("Verification DM failed", e);
+    const member = await response.json();
+    return Array.isArray(member.roles) && member.roles.includes(ADMIN_ROLE_ID);
+  } catch (error) {
+    console.error("Admin role lookup error:", error);
     return false;
   }
 }
+
+async function currentUser(request, env) {
+  const session = await getSession(request, env);
+
+  if (!session) {
+    return { response: json({ error: "Sign-in required" }, 401) };
+  }
+
+  const user = await env.DB.prepare(`
+    SELECT discord_id, username, global_name, avatar, verified,
+      bloxd_username, bloxd_player_id, created_at, updated_at
+    FROM users
+    WHERE discord_id = ?
+  `).bind(session.discordId).first();
+
+  if (!user) {
+    return { response: json({ error: "Account not found" }, 401) };
+  }
+
+  const isAdmin = await hasAdminRole(user.discord_id, env);
+  return { user, isAdmin };
+}
+
+async function requireAdmin(request, env) {
+  const auth = await currentUser(request, env);
+  if (auth.response) return auth;
+
+  if (!auth.isAdmin) {
+    return {
+      response: json({
+        error: "Administrator access required. You must have the Staff role."
+      }, 403)
+    };
+  }
+
+  return auth;
+}
+
+async function readJson(request) {
+  try {
+    return await request.json();
+  } catch {
+    return null;
+  }
+}
+
+function clean(value, max = 200) {
+  return typeof value === "string" ? value.trim().slice(0, max) : "";
+}
+
+function makeCode() {
+  const alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  return Array.from(
+    crypto.getRandomValues(new Uint8Array(8)),
+    b => alphabet[b % alphabet.length]
+  ).join("");
+}
+
+// -----------------------------------------------------------------------------
+// DISCORD OAUTH
+// -----------------------------------------------------------------------------
+
+async function login(request, env) {
+  if (!env.DISCORD_CLIENT_ID || !env.DISCORD_REDIRECT_URI || !env.SESSION_SECRET) {
+    return new Response("OAuth configuration incomplete.", { status: 503 });
+  }
+
+  const state = crypto.randomUUID();
+  const url = new URL("https://discord.com/oauth2/authorize");
+
+  url.searchParams.set("client_id", env.DISCORD_CLIENT_ID);
+  url.searchParams.set("redirect_uri", env.DISCORD_REDIRECT_URI);
+  url.searchParams.set("response_type", "code");
+  url.searchParams.set("scope", "identify");
+  url.searchParams.set("state", state);
+
+  return new Response(null, {
+    status: 302,
+    headers: {
+      Location: url.toString(),
+      "Cache-Control": "no-store",
+      "Set-Cookie": setCookie(
+        STATE_COOKIE,
+        state + "." + await sign(state, env.SESSION_SECRET),
+        600
+      )
+    }
+  });
+}
+
+async function oauthCallback(request, env) {
+  const url = new URL(request.url);
+  const code = url.searchParams.get("code");
+  const state = url.searchParams.get("state");
+  const saved = cookie(request, STATE_COOKIE) || "";
+  const dot = saved.lastIndexOf(".");
+
+  if (
+    !code || !state || dot < 1 ||
+    saved.slice(0, dot) !== state ||
+    !await safeEqual(await sign(state, env.SESSION_SECRET), saved.slice(dot + 1))
+  ) {
+    return Response.redirect(new URL("/", request.url), 302);
+  }
+
+  const tokenRes = await fetch("https://discord.com/api/oauth2/token", {
+    method: "POST",
+    headers: { "content-type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      client_id: env.DISCORD_CLIENT_ID,
+      client_secret: env.DISCORD_CLIENT_SECRET,
+      grant_type: "authorization_code",
+      code,
+      redirect_uri: env.DISCORD_REDIRECT_URI
+    })
+  });
+
+  if (!tokenRes.ok) {
+    return new Response("Discord OAuth token exchange failed.", { status: 502 });
+  }
+
+  const token = await tokenRes.json();
+
+  const userRes = await fetch("https://discord.com/api/users/@me", {
+    headers: { Authorization: "Bearer " + token.access_token }
+  });
+
+  if (!userRes.ok) {
+    return new Response("Discord user lookup failed.", { status: 502 });
+  }
+
+  const user = await userRes.json();
+
+  await env.DB.prepare(`
+    INSERT INTO users (id, discord_id, username, global_name, avatar)
+    VALUES (?, ?, ?, ?, ?)
+    ON CONFLICT(discord_id) DO UPDATE SET
+      username=excluded.username,
       global_name=excluded.global_name,
       avatar=excluded.avatar,
       updated_at=CURRENT_TIMESTAMP
